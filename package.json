@@ -1,6 +1,6 @@
 {
   "name": "kumbhconnect-android",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "private": true,
   "description": "Capacitor Android build scaffold for KumbhConnect",
   "scripts": {
