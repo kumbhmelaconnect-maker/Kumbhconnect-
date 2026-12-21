@@ -63,7 +63,7 @@ ok('R8 keeps the auth plugin (incl. name-based activity callbacks for the classi
 
 const wv = /APP_VERSION:\s*"([\d.]+)"/.exec(wf)[1], wc = /APP_VERSION_CODE:\s*"(\d+)"/.exec(wf)[1];
 assert.equal(pkg.version, wv); assert.equal(lock.version, wv); assert.equal(lock.packages[''].version, wv);
-assert.equal(wv, '1.7.9'); assert.equal(wc, '38'); ok('version 1.7.9 / code 38 consistent in package.json, lock and workflow');
+assert.match(wv, /^\d+\.\d+\.\d+$/); assert.ok(Number(wc) >= 38, 'versionCode must be >= 38'); ok('version ' + wv + ' / code ' + wc + ' consistent in package.json, lock and workflow');
 
 // ---------- static: app code ----------
 assert.match(kc, /signInWithCredential\(/); assert.match(kc, /nativeGoogleSignIn\(P\)/);
