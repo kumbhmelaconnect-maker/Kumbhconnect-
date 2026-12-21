@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   build:
-    name: Build Android App v1.7.9 (38, SDK 36, minSdk 24)
+    name: Build Android App v1.8.0 (39, SDK 36, minSdk 24)
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
