@@ -8,7 +8,7 @@
 //  - cross-origin URLs are no longer precached (this worker never serves cross-origin requests anyway)
 //  - no fake background-sync stubs: offline SOS queueing is NOT implemented, so nothing here implies it
 // ================================================================
-const CACHE = 'kumbhconnect-v21';   // v19: no OTP login, email-verify + Google + App Check;   // v19: no OTP login, email-verify + Google + App Check;   // v17: kc-auth.js/css, sponsor card removed;   // v16: sponsor card + privacy-policy.html now exists;   // v14: precache kc-roles.js (new shared role module); v13: precache kc-native.js/.css (CSS is cache-first, so the bump also drops any stale copy)
+const CACHE = 'kumbhconnect-v22';   // v19: no OTP login, email-verify + Google + App Check;   // v19: no OTP login, email-verify + Google + App Check;   // v17: kc-auth.js/css, sponsor card removed;   // v16: sponsor card + privacy-policy.html now exists;   // v14: precache kc-roles.js (new shared role module); v13: precache kc-native.js/.css (CSS is cache-first, so the bump also drops any stale copy)
 // Derive the hosted base path from this service worker's registration scope.
 // Works for GitHub Pages project sites and root/custom-domain hosting.
 const BASE = new URL('.', self.registration.scope).pathname.replace(/\/?$/, '/');
@@ -16,7 +16,7 @@ const MAX_RUNTIME = 80;                        // runtime (non-precache) entries
 const NET_TIMEOUT_MS = 6000;                   // network-first waits this long before using the cache
 const TRUSTED_ORIGINS = [self.location.origin];   // add other origins here ONLY after review
 const P = (p) => new URL(p, self.registration.scope).pathname;   // scope-relative path, never '//'
-const STATIC = ['./', 'index.html', 'kc-ai-plus.js', 'privacy-policy.html', 'terms.html', 'manifest.json', 'offline.html', 'icon-192.png', 'icon-512.png', 'kc-diag.js', 'kc-native.js', 'kc-native.css', 'kc-auth.js', 'kc-auth.css', 'kc-roles.js', 'kc-report.js', 'delete-account.html'].map(P);
+const STATIC = ['./', 'index.html', 'kc-design.css', 'kc-design.js', 'kc-update.js', 'kc-articles.js', 'kc-provider.js', 'kc-volunteers.js', 'fonts/kc-mr.ttf', 'fonts/kc-mr-bold.ttf', 'fonts/kc-head.ttf', 'kc-ai-plus.js', 'privacy-policy.html', 'terms.html', 'manifest.json', 'offline.html', 'icon-192.png', 'icon-512.png', 'kc-diag.js', 'kc-native.js', 'kc-native.css', 'kc-auth.js', 'kc-auth.css', 'kc-roles.js', 'kc-report.js', 'delete-account.html'].map(P);
 const OFFLINE = P('offline.html');
 // offline.html is the emergency fallback: make sure it is in the cache (install + self-heal on later online visits).
 async function ensureOffline() {

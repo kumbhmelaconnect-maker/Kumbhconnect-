@@ -1,6 +1,6 @@
 {
   "name": "kumbhconnect-android",
-  "version": "1.8.4",
+  "version": "1.8.5",
   "private": true,
   "description": "Capacitor Android build scaffold for KumbhConnect",
   "scripts": {
@@ -29,6 +29,7 @@
     "@capacitor/share": "^7.0.2",
     "@capacitor/splash-screen": "^7.0.2",
     "@capacitor/status-bar": "^7.0.0",
+    "@capawesome/capacitor-app-update": "^7.2.0",
     "leaflet": "1.9.4"
   },
   "devDependencies": {

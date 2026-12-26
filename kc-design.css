@@ -1,0 +1,28 @@
+/* KumbhConnect 1.8.5 design layer. A licensed Shree-Lipi UNICODE font can be added as fonts/shreelipi.ttf */
+@font-face{font-family:KcShree;src:url(fonts/shreelipi.ttf);unicode-range:U+0900-097F,U+200C-200D;font-display:swap}
+@font-face{font-family:KcMr;src:url(fonts/kc-mr.ttf);font-weight:100 500;unicode-range:U+0900-097F,U+200C-200D;font-display:swap}
+@font-face{font-family:KcMr;src:url(fonts/kc-mr-bold.ttf);font-weight:600 900;unicode-range:U+0900-097F,U+200C-200D;font-display:swap}
+@font-face{font-family:KcHead;src:url(fonts/kc-head.ttf);unicode-range:U+0900-097F,U+200C-200D;font-display:swap}
+html body,html body *:not(code):not(pre){font-family:KcShree,KcMr,Poppins,sans-serif!important}
+html body :is(h1,h2,h3),html body :is(h1,h2,h3) *{font-family:KcShree,KcHead,Poppins,serif!important;line-height:1.4}
+button{transition:transform .15s ease,box-shadow .2s ease}
+button:active{transform:scale(.96)}
+.kc-reveal{animation:kcRise .5s cubic-bezier(.2,.8,.2,1) both}
+h2::after{content:"";display:block;width:56px;height:3px;margin-top:4px;border-radius:3px;background:linear-gradient(90deg,#e85d04,#ffb347,#e85d04);background-size:200% 100%;animation:kcFlow 3s linear infinite}
+@keyframes kcRise{from{opacity:0;transform:translateY(18px)}}
+@keyframes kcFlow{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.kc-reveal,h2::after{animation:none}button{transition:none}}
+.kc-up{position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;background:rgba(30,8,0,.55);padding:16px calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px))}
+.kc-up-box{width:100%;max-width:420px;padding:22px;border-radius:24px;background:#fffaf4;color:#2b1206;text-align:center}
+.kc-up-title{font-size:1.3rem;font-weight:700}
+.kc-up button{display:block;width:100%;min-height:48px;margin-top:10px;border-radius:14px;font-size:1rem;font-weight:700;border:1px solid #c2410c}
+.kc-up .kc-up-yes{background:#c2410c;color:#fff}
+.kc-up .kc-up-no{background:transparent;color:#7a2b08}
+.kc-art-btn{min-height:44px;margin:4px;padding:8px 14px;border-radius:12px;border:1px solid #c2410c;background:#c2410c;color:#fff;font-weight:700}
+.kc-art-panel{position:fixed;inset:0;z-index:9990;overflow-y:auto;background:var(--bg,#fffaf4);padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(24px + env(safe-area-inset-bottom,0px))}
+.kc-art-panel[hidden]{display:none}
+.kc-art{margin:12px 0;padding:14px;border:1px solid var(--br,#f0d5b8);border-radius:18px;overflow-wrap:anywhere}
+.kc-art p{white-space:pre-wrap}
+.kc-art :is(input:not([type=checkbox]),select,textarea){width:100%;box-sizing:border-box;margin-bottom:10px;padding:10px;font-size:1rem}
+.kc-art-find{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--br,#f0d5b8);font-size:1rem}
+.kc-art[hidden]{display:none}

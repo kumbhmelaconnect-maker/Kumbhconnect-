@@ -1121,6 +1121,7 @@ button,a,[onclick]{touch-action:manipulation}
 .gate-msg.show{display:block}
 .gate-msg.ok{background:#E8F5E9;color:#1B5E20;border-color:#A5D6A7}
 </style>
+<link rel="stylesheet" href="kc-design.css">
 </head>
 <body>
 
@@ -5555,7 +5556,7 @@ function applyAcctBarI18n(){
     const area = document.getElementById('my-listing-area');
     if(area) area.innerHTML =
       '<div class="note-box"><p>' + KCSecurity.escapeHtml(T.profile_staff_note) + '</p></div>' +
-(kcIsNativeApp() ? '' : (      '<button class="btn-primary" onclick="window.location.href=\'media-center-admin.html\'">🔐 ' + KCSecurity.escapeHtml(T.profile_staff_open_admin_btn) + '</button>'));
+'<button class="btn-primary" onclick="window.location.href=\'media-center-admin.html\'">🔐 ' + KCSecurity.escapeHtml(T.profile_staff_open_admin_btn) + '</button>';
   }else if(st.kind === 'staff-inactive'){
     barTitle.textContent = st.name || st.email;
     barSub.textContent = T.profile_staff_inactive_sub;
@@ -6044,6 +6045,8 @@ const SERVICE_TYPES = [
   {id:'drinking_water', ic:'🚰', key:'svc_drinking_water'},
   {id:'cleaning', ic:'🧹', key:'svc_cleaning'},
   {id:'electrical', ic:'💡', key:'svc_electrical'},
+  {id:'plumber', ic:'🚰', key:'svc_plumber'},
+  {id:'carpenter', ic:'🪚', key:'svc_carpenter'},
   {id:'water_tanker', ic:'🚛', key:'svc_water_tanker'},
   {id:'equipment_rental', ic:'🎪', key:'svc_equipment_rental'},
   {id:'event_support', ic:'🎉', key:'svc_event_support'}
@@ -6057,7 +6060,7 @@ const CATEGORY_GROUPS = [
   {id:'accommodation', key:'grp_accommodation', items:['hotel','roomstay','dharamshala','ashram','camp_tent']},
   {id:'food', key:'grp_food', items:['restaurant','food_provider','catering','tiffin_meal']},
   {id:'kumbh_services', key:'grp_kumbh_services', items:['guide','volunteer','guide_kumbh','guide_local','guide_multilingual','tour_operator','puja_services','photographer','videographer']},
-  {id:'essential_services', key:'grp_essential_services', items:['shopping','grocery_essentials','laundry','mobile_recharge','repair','courier_delivery','printing_photo']},
+  {id:'essential_services', key:'grp_essential_services', items:['shopping','grocery_essentials','laundry','mobile_recharge','repair','plumber','carpenter','courier_delivery','printing_photo']},
   {id:'public_event_support', key:'grp_public_event_support', items:['hall','parking','drinking_water','cleaning','electrical','water_tanker','equipment_rental','event_support']},
   {id:'general', key:'grp_general', items:['religious','other']}
 ];
@@ -6098,7 +6101,7 @@ const MC_SVC_I18N = {
     svc_food_provider:'खाद्यपदार्थ सेवा',svc_catering:'केटरिंग सेवा',svc_tiffin_meal:'टिफिन / जेवण सेवा',
     svc_guide_kumbh:'कुंभ गाईड',svc_guide_local:'स्थानिक गाईड',svc_guide_multilingual:'बहुभाषिक गाईड',svc_tour_operator:'टूर ऑपरेटर',svc_puja_services:'पूजा / धार्मिक विधी सेवा',svc_photographer:'फोटोग्राफर',svc_videographer:'व्हिडिओग्राफर',
     svc_grocery_essentials:'किराणा / जीवनावश्यक वस्तू',svc_laundry:'लॉन्ड्री',svc_mobile_recharge:'मोबाईल / रिचार्ज',svc_repair:'दुरुस्ती सेवा',svc_courier_delivery:'कुरिअर / डिलिव्हरी',svc_printing_photo:'प्रिंटिंग / फोटो सेवा',
-    svc_parking:'पार्किंग',svc_drinking_water:'पिण्याचे पाणी',svc_cleaning:'स्वच्छता सेवा',svc_electrical:'इलेक्ट्रिकल सेवा',svc_water_tanker:'पाण्याचा टँकर',svc_equipment_rental:'साहित्य भाड्याने',svc_event_support:'कार्यक्रम सहाय्य',
+    svc_parking:'पार्किंग',svc_drinking_water:'पिण्याचे पाणी',svc_cleaning:'स्वच्छता सेवा',svc_plumber:'प्लंबर',svc_carpenter:'सुतार काम',svc_electrical:'इलेक्ट्रिकल सेवा',svc_water_tanker:'पाण्याचा टँकर',svc_equipment_rental:'साहित्य भाड्याने',svc_event_support:'कार्यक्रम सहाय्य',
     grp_medical_health:'वैद्यकीय व आरोग्य',grp_transport:'वाहतूक',grp_accommodation:'निवास व्यवस्था',grp_food:'भोजन',grp_kumbh_services:'कुंभ सेवा',grp_essential_services:'आवश्यक सेवा',grp_public_event_support:'सार्वजनिक / कार्यक्रम सहाय्य',grp_general:'इतर सेवा'},
   hi: {svc_hotel:'Hotel Booking',svc_restaurant:'Restaurant',svc_roomstay:'Room / Homestay',svc_hall:'Lawn / कार्यालय',svc_travel:'Travel Service',svc_guide:'Guide Service',svc_volunteer:'Volunteer सहायता',svc_religious:'धार्मिक सामग्री',svc_shopping:'Shopping सहायता',svc_other:'अन्य',
     svc_hospital:'अस्पताल',svc_clinic:'क्लिनिक',svc_doctor:'डॉक्टर',svc_pharmacy:'दवा दुकान (मेडिकल)',svc_ambulance:'एम्बुलेंस',svc_diagnostic_lab:'डायग्नोस्टिक लैब',
@@ -6107,7 +6110,7 @@ const MC_SVC_I18N = {
     svc_food_provider:'भोजन सेवा',svc_catering:'केटरिंग सेवा',svc_tiffin_meal:'टिफिन / भोजन सेवा',
     svc_guide_kumbh:'कुंभ गाइड',svc_guide_local:'स्थानीय गाइड',svc_guide_multilingual:'बहुभाषी गाइड',svc_tour_operator:'टूर ऑपरेटर',svc_puja_services:'पूजा / धार्मिक विधि सेवा',svc_photographer:'फोटोग्राफर',svc_videographer:'वीडियोग्राफर',
     svc_grocery_essentials:'किराना / जरूरी सामान',svc_laundry:'लॉन्ड्री',svc_mobile_recharge:'मोबाइल / रिचार्ज',svc_repair:'मरम्मत सेवा',svc_courier_delivery:'कूरियर / डिलीवरी',svc_printing_photo:'प्रिंटिंग / फोटो सेवा',
-    svc_parking:'पार्किंग',svc_drinking_water:'पीने का पानी',svc_cleaning:'सफाई सेवा',svc_electrical:'इलेक्ट्रिकल सेवा',svc_water_tanker:'पानी का टैंकर',svc_equipment_rental:'उपकरण किराए पर',svc_event_support:'इवेंट सहायता',
+    svc_parking:'पार्किंग',svc_drinking_water:'पीने का पानी',svc_cleaning:'सफाई सेवा',svc_plumber:'प्लंबर',svc_carpenter:'बढ़ई',svc_electrical:'इलेक्ट्रिकल सेवा',svc_water_tanker:'पानी का टैंकर',svc_equipment_rental:'उपकरण किराए पर',svc_event_support:'इवेंट सहायता',
     grp_medical_health:'चिकित्सा एवं स्वास्थ्य',grp_transport:'परिवहन',grp_accommodation:'आवास',grp_food:'भोजन',grp_kumbh_services:'कुंभ सेवाएं',grp_essential_services:'आवश्यक सेवाएं',grp_public_event_support:'सार्वजनिक / इवेंट सहायता',grp_general:'अन्य सेवाएं'},
   en: {svc_hotel:'Hotel Booking',svc_restaurant:'Restaurant',svc_roomstay:'Room / Homestay',svc_hall:'Lawn / Function Hall',svc_travel:'Travel Service',svc_guide:'Guide Service',svc_volunteer:'Volunteer Help',svc_religious:'Religious Items',svc_shopping:'Shopping Assistance',svc_other:'Other',
     svc_hospital:'Hospital',svc_clinic:'Clinic',svc_doctor:'Doctor',svc_pharmacy:'Pharmacy',svc_ambulance:'Ambulance',svc_diagnostic_lab:'Diagnostic / Lab',
@@ -6116,7 +6119,7 @@ const MC_SVC_I18N = {
     svc_food_provider:'Food Provider',svc_catering:'Catering',svc_tiffin_meal:'Tiffin / Meal Service',
     svc_guide_kumbh:'Kumbh Guide',svc_guide_local:'Local Guide',svc_guide_multilingual:'Multilingual Guide',svc_tour_operator:'Tour Operator',svc_puja_services:'Puja / Religious Services',svc_photographer:'Photographer',svc_videographer:'Videographer',
     svc_grocery_essentials:'Grocery / Essentials',svc_laundry:'Laundry',svc_mobile_recharge:'Mobile / Recharge',svc_repair:'Repair Service',svc_courier_delivery:'Courier / Delivery',svc_printing_photo:'Printing / Photo',
-    svc_parking:'Parking',svc_drinking_water:'Drinking Water',svc_cleaning:'Cleaning Service',svc_electrical:'Electrical Service',svc_water_tanker:'Water Tanker',svc_equipment_rental:'Equipment Rental',svc_event_support:'Event Support',
+    svc_parking:'Parking',svc_drinking_water:'Drinking Water',svc_cleaning:'Cleaning Service',svc_plumber:'Plumber',svc_carpenter:'Carpenter',svc_electrical:'Electrical Service',svc_water_tanker:'Water Tanker',svc_equipment_rental:'Equipment Rental',svc_event_support:'Event Support',
     grp_medical_health:'Medical & Health',grp_transport:'Transport',grp_accommodation:'Accommodation',grp_food:'Food',grp_kumbh_services:'Kumbh Services',grp_essential_services:'Essential Services',grp_public_event_support:'Public / Event Support',grp_general:'General / Other'}
 };
 // Batch 3 Part 1: the listing modal's category <select> reuses the exact
@@ -6349,6 +6352,7 @@ async function browseServiceProviders(typeId){
           <div class="prov-name">${KCSecurity.escapeHtml(p.name)}</div>
           <div class="prov-stars">${stars} <span class="prov-rating-n">(${p._liveReviewCount || 0})</span></div>
           <div style="font-size:.7rem;color:var(--t3)">📍 ${KCSecurity.escapeHtml(p.address||'')}</div>
+          <div style="font-size:.72rem;color:var(--t2);white-space:pre-line;margin-top:4px">${KCSecurity.escapeHtml(p.servicesList||'')}</div>
         </div>
       </div>`;
     }).join('') + `<button class="btn-outline" onclick="closeModal('svc-providers-modal', false, true);openServiceRequestModal('${typeId}')">वरीलपैकी नाही — सामान्य Request पाठवा</button>`;
@@ -10615,5 +10619,10 @@ document.addEventListener('scroll',function(){if(!on){on=true;r.classList.add('k
 <script src="kc-auth.js"></script>
 <script src="kc-native.js"></script>
 <script src="kc-ai-plus.js"></script>
+<script src="kc-design.js"></script>
+<script src="kc-update.js"></script>
+<script src="kc-articles.js"></script>
+<script src="kc-provider.js"></script>
+<script src="kc-volunteers.js"></script>
 </body>
 </html>
