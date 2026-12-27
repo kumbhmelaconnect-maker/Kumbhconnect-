@@ -59,5 +59,7 @@
     }
     panel.hidden = false; load();
   }
-  anchor.parentNode.insertBefore(btn('🙋 माझा स्वयंसेवक अर्ज', open), anchor);
+  const entry = btn('🙋 माझा स्वयंसेवक अर्ज', open);
+  entry.className = 'btn-outline';
+  anchor.parentNode.insertBefore(entry, anchor);
 })();

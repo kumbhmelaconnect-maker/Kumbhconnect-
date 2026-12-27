@@ -1,0 +1,17 @@
+/* Styles for the new screens only. The existing app look is unchanged. */
+.kc-up{position:fixed;inset:0;z-index:100000;display:flex;align-items:flex-end;justify-content:center;background:rgba(30,8,0,.55);padding:16px calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px))}
+.kc-up-box{width:100%;max-width:420px;padding:22px;border-radius:24px;background:#fffaf4;color:#2b1206;text-align:center}
+.kc-up-title{font-size:1.3rem;font-weight:700}
+.kc-up button{display:block;width:100%;min-height:48px;margin-top:10px;border-radius:14px;font-size:1rem;font-weight:700;border:1px solid #c2410c}
+.kc-up .kc-up-yes{background:#c2410c;color:#fff}
+.kc-up .kc-up-no{background:transparent;color:#7a2b08}
+.kc-art-btn{min-height:44px;margin:4px;padding:8px 14px;border-radius:12px;border:1px solid #c2410c;background:#c2410c;color:#fff;font-weight:700}
+.kc-art-panel{position:fixed;inset:0;z-index:9990;overflow-y:auto;background:var(--bg,#fffaf4);padding:calc(12px + env(safe-area-inset-top,0px)) 12px calc(24px + env(safe-area-inset-bottom,0px))}
+.kc-art-panel[hidden]{display:none}
+.kc-art{margin:12px 0;padding:14px;border:1px solid var(--br,#f0d5b8);border-radius:18px;overflow-wrap:anywhere}
+.kc-art p{white-space:pre-wrap}
+.kc-art :is(input:not([type=checkbox]),select,textarea){width:100%;box-sizing:border-box;margin-bottom:10px;padding:10px;font-size:1rem}
+.kc-art-find{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--br,#f0d5b8);font-size:1rem}
+.kc-art[hidden]{display:none}
+.kc-gal-img{width:100%;max-height:320px;object-fit:cover;border-radius:12px}
+.kc-gal-img.kc-gal-full{max-height:none;object-fit:contain}

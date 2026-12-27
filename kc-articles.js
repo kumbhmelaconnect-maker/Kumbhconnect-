@@ -69,5 +69,7 @@
     }
     panel.hidden = false; load();
   }
-  anchor.parentNode.insertBefore(btn('📝 समुदाय लेख आणि अनुभव', open), anchor);
+  const entry = btn('📝 समुदाय लेख आणि अनुभव', open);
+  entry.className = 'btn-outline';
+  anchor.parentNode.insertBefore(entry, anchor);
 })();
