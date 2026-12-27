@@ -1,6 +1,6 @@
 /* Volunteer status for the applicant, and review list for admins. Uses the existing kc_volunteers Rules. */
 (function () {
-  const anchor = document.querySelector('[data-i18n="nearby_places_title"]');
+  const anchor = document.getElementById('kc-more');
   if (!anchor || typeof db === 'undefined') return;
   const STATUS = { pending: 'तपासणी बाकी', documents: 'कागदपत्रे हवीत', approved: 'मंजूर', training: 'प्रशिक्षण बाकी', duty: 'ड्युटी दिली', completed: 'पूर्ण', rejected: 'नाकारले' };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -61,5 +61,5 @@
   }
   const entry = btn('🙋 माझा स्वयंसेवक अर्ज', open);
   entry.className = 'btn-outline';
-  anchor.parentNode.insertBefore(entry, anchor);
+  anchor.appendChild(entry);
 })();

@@ -15,3 +15,6 @@
 .kc-art[hidden]{display:none}
 .kc-gal-img{width:100%;max-height:320px;object-fit:cover;border-radius:12px}
 .kc-gal-img.kc-gal-full{max-height:none;object-fit:contain}
+#kc-more{margin:12px 14px 90px;display:flex;flex-direction:column;gap:8px}
+#kc-more [hidden]{display:none}
+.kc-alert{border:2px solid #b91c1c}

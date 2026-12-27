@@ -1,6 +1,6 @@
 /* Art gallery. Original stays private in the artist's Drive (drive.file scope); a small preview goes to Cloudinary. */
 (function () {
-  const anchor = document.querySelector('[data-i18n="nearby_places_title"]');
+  const anchor = document.getElementById('kc-more');
   if (!anchor || typeof db === 'undefined') return;
   const CATS = { student: 'विद्यार्थी कला', painting: 'चित्रकला', sketch: 'पेन्सिल स्केच', digital: 'डिजिटल कला', photo: 'छायाचित्रण', traditional: 'पारंपरिक कला', heritage: 'नाशिक वारसा', kumbh: 'कुंभमेळा कला', cultural: 'सांस्कृतिक कला' };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -97,5 +97,5 @@
     panel.hidden = false; load();
   });
   entry.className = 'btn-outline';
-  anchor.parentNode.insertBefore(entry, anchor);
+  anchor.appendChild(entry);
 })();

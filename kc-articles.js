@@ -1,6 +1,6 @@
 /* Community articles. Every article is 'pending' until an admin approves it (enforced by Firestore Rules). */
 (function () {
-  const anchor = document.querySelector('[data-i18n="nearby_places_title"]');
+  const anchor = document.getElementById('kc-more');
   if (!anchor || typeof db === 'undefined') return;
   const CATS = { experience: 'कुंभ अनुभव', student: 'विद्यार्थी लेख', history: 'इतिहास', heritage: 'नाशिक वारसा', culture: 'संस्कृती', environment: 'पर्यावरण', suggestion: 'सूचना व अभिप्राय' };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -71,5 +71,5 @@
   }
   const entry = btn('📝 समुदाय लेख आणि अनुभव', open);
   entry.className = 'btn-outline';
-  anchor.parentNode.insertBefore(entry, anchor);
+  anchor.appendChild(entry);
 })();
