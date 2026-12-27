@@ -13,10 +13,10 @@ on:
           - both
         default: debug
       r8_obfuscation:
-        description: "OPTIONAL: rename classes only (obfuscation). Nothing is removed (-dontshrink). Default OFF = same as 1.7.7"
+        description: "Rename classes only (Play obfuscation score). Nothing is removed (-dontshrink)"
         required: false
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -28,15 +28,15 @@ concurrency:
 
 jobs:
   build:
-    name: Build Android App v1.8.6 (45, SDK 36, minSdk 24)
+    name: Build Android App v1.8.7 (46, SDK 36, minSdk 24)
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     env:
       APP_ID: in.kumbhconnect.nashik
       APP_NAME: KumbhConnect
-      APP_VERSION: "1.8.6"
-      APP_VERSION_CODE: "45"
+      APP_VERSION: "1.8.7"
+      APP_VERSION_CODE: "46"
 
       ANDROID_COMPILE_SDK: "36"
       ANDROID_TARGET_SDK: "36"
