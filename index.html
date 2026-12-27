@@ -173,11 +173,6 @@ body{font-family:var(--fn);background:var(--cr);color:var(--t1);min-height:100vh
 }
 /* broken ad creative fallback: keep slide + caption, hide the dead image */
 .ad-slide.ad-slide-broken{background:linear-gradient(135deg,#FFE9CF,#FDD7A8);min-height:120px}
-#login-gate{position:fixed;inset:0;z-index:9997;background:#FFFAF4;overflow-y:auto;padding:26px 20px 40px;transition:opacity .3s,visibility .3s}
-#login-gate.hide{opacity:0;visibility:hidden;pointer-events:none}
-#login-gate .gate-logo{width:64px;height:64px;margin:10px auto 12px;display:block}
-#login-gate .gate-title{text-align:center;font-family:'Khand',sans-serif;font-size:1.3rem;font-weight:700;color:var(--t1);margin-bottom:2px}
-#login-gate .gate-sub{text-align:center;font-size:.78rem;color:var(--t3);margin-bottom:20px}
 
 /* ===== NOTIFICATIONS ===== */
 #notif-panel{position:fixed;inset:0;z-index:215;background:var(--cr);display:flex;flex-direction:column;transition:opacity .2s,visibility .2s}
@@ -304,7 +299,7 @@ a.ai-src-title{text-decoration:underline}
 .zchip.on{background:#fff;color:var(--sf)}
 
 /* ===== MAIN + PAGES ===== */
-.main{flex:1;overflow-y:auto;padding-bottom:76px}
+.main{flex:1;overflow-y:auto;padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
 .page{display:none}.page.on{display:block;animation:fi .3s ease}
 @keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 
@@ -763,6 +758,7 @@ a.ai-src-title{text-decoration:underline}
      Daily/Weekly reports are now sent via the official team email
      instead — see kcSendDailyReportEmail()/kcSendWeeklyReportEmail().
      ================================================================ -->
+<script src="kc-diag.js"></script>
 <script>
 (function(){
 'use strict';
@@ -973,6 +969,7 @@ if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.
 <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-check-compat.js"></script>
 <script src="firebase-config.js"></script>
 <script src="security-utils.js"></script>
 <script src="kc-roles.js"></script>
@@ -1115,6 +1112,7 @@ if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
 button,a,[onclick]{touch-action:manipulation}
 </style>
+<link rel="stylesheet" href="kc-auth.css">
 <style id="kc-auth-fix">
 /* AUTH FIX: toasts were z-index 400 but the login gate is 9997, so every sign-up/login
    message (errors AND success) rendered BEHIND the gate and was invisible. */
@@ -1123,6 +1121,7 @@ button,a,[onclick]{touch-action:manipulation}
 .gate-msg.show{display:block}
 .gate-msg.ok{background:#E8F5E9;color:#1B5E20;border-color:#A5D6A7}
 </style>
+<link rel="stylesheet" href="kc-features.css">
 </head>
 <body>
 
@@ -1251,51 +1250,72 @@ button,a,[onclick]{touch-action:manipulation}
   <audio id="sp-tutari" src="kc2.m4a" preload="auto"></audio>
 </div>
 
-<!-- LOGIN GATE — ॲप वापरण्याआधी Register/Login सक्तीचं -->
-<div id="login-gate" class="hide">
-  <img class="gate-logo" src="icon-192.png" alt="KumbhConnect" onerror="this.outerHTML='<div style=font-size:48px;text-align:center;margin-bottom:8px>🕉️</div>'"/>
-  <div class="gate-title">कुंभ कनेक्ट मध्ये स्वागत आहे</div>
-  <div class="gate-sub">पुढे जाण्यासाठी Register किंवा Login करा</div>
+<!-- LOGIN GATE (v1.7.1) — one auth UI for the whole app. Logic: kc-auth.js. Steps: login · register · verifyemail · profile -->
+<div id="login-gate" class="hide" role="dialog" aria-modal="true" aria-labelledby="kca-title">
+  <div class="kca-wrap">
+    <div class="kca-langs" role="group" aria-label="Language">
+      <button type="button" class="kca-lang on" data-kca-lang="mr">मराठी</button>
+      <button type="button" class="kca-lang" data-kca-lang="hi">हिंदी</button>
+      <button type="button" class="kca-lang" data-kca-lang="en">EN</button>
+    </div>
+    <img class="gate-logo" src="icon-192.png" alt="KumbhConnect" width="64" height="64" onerror="this.outerHTML='<div style=font-size:48px;text-align:center;margin-bottom:8px>🕉️</div>'"/>
+    <h1 class="gate-title" id="kca-title" data-kca="title">कुंभ कनेक्ट मध्ये स्वागत आहे</h1>
+    <p class="gate-sub" data-kca="sub">तुमच्या Email किंवा Google खात्याने सुरक्षित Login करा</p>
 
-  <div class="auth-tabs">
-    <button type="button" class="auth-tab on" data-authtab="gate-register" onclick="setGateTab('register')">रजिस्ट्रेशन</button>
-    <button type="button" class="auth-tab" data-authtab="gate-login" onclick="setGateTab('login')">लॉगिन</button>
+    <div class="kca-tabs" id="kca-tabs" role="tablist">
+      <button type="button" role="tab" class="kca-tab on" data-kca-tab="login" data-kca="tab_login" aria-selected="true">लॉगिन</button>
+      <button type="button" role="tab" class="kca-tab" data-kca-tab="register" data-kca="tab_register" aria-selected="false">रजिस्ट्रेशन</button>
+    </div>
+
+    <!-- LOGIN -->
+    <section class="kca-step on" data-step="login">
+      <form id="kca-f-email-login" novalidate>
+        <div class="fg"><label for="kca-e-email" data-kca="lbl_email">Email</label><input type="email" id="kca-e-email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="you@example.com"/></div>
+        <div class="fg"><label for="kca-e-pass" data-kca="lbl_pass_login">Password</label><input type="password" id="kca-e-pass" autocomplete="current-password" placeholder="••••••••"/></div>
+        <button class="btn-primary" type="submit" id="kca-e-btn" data-kca="btn_login">लॉगिन करा</button>
+        <button type="button" class="kca-link" id="kca-forgot" data-kca="forgot">पासवर्ड विसरलात?</button>
+      </form>
+      <div class="kca-or"><span data-kca="or">किंवा</span></div>
+      <button type="button" class="btn-google" id="kca-google-login"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.9 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l6-6C34.5 5.1 29.5 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21 21-9.4 21-21c0-1.4-.1-2.7-.4-4.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.8 1.1 8 3l6-6C34.5 5.1 29.5 3 24 3c-7.6 0-14.1 4.3-17.7 11.7z"/><path fill="#4CAF50" d="M24 45c5.4 0 10.3-2 14-5.3l-6.5-5.4C29.4 35.9 26.8 36.8 24 36.8c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 40.6 16.2 45 24 45z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.5 5.4C37.1 39.2 45 34 45 24c0-1.4-.1-2.7-.4-4.5z"/></svg><span data-kca="btn_google">Google ने पुढे जा</span></button>
+    </section>
+
+    <!-- REGISTER -->
+    <section class="kca-step" data-step="register">
+      <form id="kca-f-register" novalidate>
+        <div class="fg"><label for="kca-r-name" data-kca="lbl_name">पूर्ण नाव</label><input type="text" id="kca-r-name" maxlength="100" autocomplete="name" data-kca-ph="ph_name" placeholder="तुमचं नाव"/></div>
+        <div class="fg"><label for="kca-r-email" data-kca="lbl_email">Email</label><input type="email" id="kca-r-email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"/></div>
+        <div class="fg"><label for="kca-r-pass" data-kca="lbl_pass">Password (किमान ८ अक्षरे)</label><input type="password" id="kca-r-pass" autocomplete="new-password" minlength="8" placeholder="••••••••"/></div>
+        <!-- honeypot: invisible to people, bots fill it -->
+        <div class="kca-hp" aria-hidden="true"><label>Website<input type="text" id="kca-hp" tabindex="-1" autocomplete="off"/></label></div>
+        <button class="btn-primary" type="submit" id="kca-r-btn" data-kca="btn_register">रजिस्टर करा</button>
+      </form>
+      <div class="kca-or"><span data-kca="or">किंवा</span></div>
+      <button type="button" class="btn-google" id="kca-google-register"><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.9 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l6-6C34.5 5.1 29.5 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21 21-9.4 21-21c0-1.4-.1-2.7-.4-4.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.8 1.1 8 3l6-6C34.5 5.1 29.5 3 24 3c-7.6 0-14.1 4.3-17.7 11.7z"/><path fill="#4CAF50" d="M24 45c5.4 0 10.3-2 14-5.3l-6.5-5.4C29.4 35.9 26.8 36.8 24 36.8c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 40.6 16.2 45 24 45z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.5 5.4C37.1 39.2 45 34 45 24c0-1.4-.1-2.7-.4-4.5z"/></svg><span data-kca="btn_google">Google ने पुढे जा</span></button>
+    </section>
+
+    <!-- VERIFY EMAIL (email+password accounts until the mailed link is opened) -->
+    <section class="kca-step" data-step="verifyemail">
+      <h2 class="kca-h2" data-kca="verify_title">Email Verify करा</h2>
+      <p class="kca-note" id="kca-verify-text"></p>
+      <button class="btn-primary" type="button" id="kca-v-check" data-kca="btn_verified">मी Verify केले</button>
+      <div class="kca-row"><button type="button" class="kca-link" id="kca-v-resend" disabled>…</button><button type="button" class="kca-link" id="kca-v-other" data-kca="other_account">दुसऱ्या खात्याने Login करा</button></div>
+    </section>
+
+    <!-- PROFILE (only for accounts that have no name/email yet) -->
+    <section class="kca-step" data-step="profile">
+      <h2 class="kca-h2" data-kca="profile_title">प्रोफाइल पूर्ण करा</h2>
+      <p class="kca-note" data-kca="profile_sub"></p>
+      <form id="kca-f-profile" novalidate>
+        <div class="fg"><label for="kca-p-name" data-kca="lbl_name">पूर्ण नाव</label><input type="text" id="kca-p-name" maxlength="100" autocomplete="name"/></div>
+        <div class="fg"><label for="kca-p-email" data-kca="lbl_email">Email</label><input type="email" id="kca-p-email" autocomplete="email" autocapitalize="none" spellcheck="false" placeholder="you@example.com"/></div>
+        <button class="btn-primary" type="submit" id="kca-p-btn" data-kca="btn_save">सेव्ह करा आणि पुढे जा</button>
+      </form>
+      <button type="button" class="kca-link" id="kca-p-other" data-kca="other_account">दुसऱ्या खात्याने Login करा</button>
+    </section>
+
+    <div class="gate-msg" id="kca-msg" role="alert" aria-live="assertive"></div>
+    <p class="kca-terms" data-kca="terms"></p>
   </div>
-
-  <div class="auth-panel on" id="gate-register-panel">
-    <form onsubmit="gateRegister(event)" novalidate>
-      <div class="fg"><label for="gate-reg-name">पूर्ण नाव</label><input type="text" id="gate-reg-name" maxlength="100" autocomplete="name" required placeholder="तुमचं नाव"/></div>
-      <div class="fg"><label for="gate-reg-email">Email</label><input type="email" id="gate-reg-email" autocomplete="email" autocapitalize="none" spellcheck="false" required placeholder="you@example.com"/></div>
-      <div class="fg"><label for="gate-reg-pass">Password (किमान ६ अक्षरे)</label><input type="password" id="gate-reg-pass" autocomplete="new-password" required minlength="6" placeholder="••••••••"/></div>
-      <div class="fg"><label for="gate-reg-phone">मोबाईल नंबर (ऐच्छिक)</label><input type="tel" id="gate-reg-phone" maxlength="30" placeholder="9876543210"/></div>
-      <button class="btn-primary" type="submit" id="gate-reg-btn">रजिस्टर करा ✅</button>
-      <div class="gate-msg" id="gate-reg-msg" role="alert" aria-live="assertive"></div>
-    </form>
-    <div class="auth-or">किंवा</div>
-    <button class="btn-google" onclick="doGoogleAuth()">
-      <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.9 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l6-6C34.5 5.1 29.5 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21 21-9.4 21-21c0-1.4-.1-2.7-.4-4.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.8 1.1 8 3l6-6C34.5 5.1 29.5 3 24 3c-7.6 0-14.1 4.3-17.7 11.7z"/><path fill="#4CAF50" d="M24 45c5.4 0 10.3-2 14-5.3l-6.5-5.4C29.4 35.9 26.8 36.8 24 36.8c-5.3 0-9.7-3.5-11.3-8.3l-6.6 5C9.9 40.7 16.4 45 24 45z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.3 5.7l6.5 5.4C40.9 36.6 45 30.8 45 24c0-1.4-.1-2.7-.4-3.5z"/></svg>
-      Google ने Sign Up करा
-    </button>
-    <div class="note-box" id="gate-google-note-reg" style="display:none;margin-top:8px"><p>⚠️ Google Login installed App मध्ये चालत नाही (Google चं सुरक्षा धोरण) — कृपया वरचा Email+Password फॉर्म वापरा.</p></div>
-  </div>
-
-  <div class="auth-panel" id="gate-login-panel">
-    <form onsubmit="gateLogin(event)" novalidate>
-      <div class="fg"><label for="gate-log-email">Email</label><input type="email" id="gate-log-email" autocomplete="username" autocapitalize="none" spellcheck="false" required placeholder="you@example.com"/></div>
-      <div class="fg"><label for="gate-log-pass">Password</label><input type="password" id="gate-log-pass" autocomplete="current-password" required placeholder="••••••••"/></div>
-      <button class="btn-primary" type="submit" id="gate-log-btn">लॉगिन करा</button>
-      <div class="gate-msg" id="gate-log-msg" role="alert" aria-live="assertive"></div>
-    </form>
-    <button type="button" id="gate-forgot-btn" onclick="doForgotPassword('gate-log-email')" style="display:block;margin:10px auto 0;background:none;border:none;color:var(--sf);text-decoration:underline;cursor:pointer;font-family:var(--fn);font-size:.82rem">पासवर्ड विसरलात?</button>
-    <div class="auth-or">किंवा</div>
-    <button class="btn-google" onclick="doGoogleAuth()">
-      <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.9 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l6-6C34.5 5.1 29.5 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21 21-9.4 21-21c0-1.4-.1-2.7-.4-4.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.8 1.1 8 3l6-6C34.5 5.1 29.5 3 24 3c-7.6 0-14.1 4.3-17.7 11.7z"/><path fill="#4CAF50" d="M24 45c5.4 0 10.3-2 14-5.3l-6.5-5.4C29.4 35.9 26.8 36.8 24 36.8c-5.3 0-9.7-3.5-11.3-8.3l-6.6 5C9.9 40.7 16.4 45 24 45z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.3 5.7l6.5 5.4C40.9 36.6 45 30.8 45 24c0-1.4-.1-2.7-.4-3.5z"/></svg>
-      Google ने Login करा
-    </button>
-    <div class="note-box" id="gate-google-note-log" style="display:none;margin-top:8px"><p>⚠️ Google Login installed App मध्ये चालत नाही (Google चं सुरक्षा धोरण) — कृपया वरचा Email+Password फॉर्म वापरा.</p></div>
-  </div>
-
-  <div class="note-box" style="margin-top:18px"><p>🔒 तुमची माहिती सुरक्षित ठेवली जाते. Login न करता ॲप वापरता येणार नाही — ही सुरक्षेसाठी व सेवांसाठी आवश्यक अट आहे.</p></div>
 </div>
 
 <!-- ===================== KUMBH AI ASSISTANT ===================== -->
@@ -1432,6 +1452,19 @@ button,a,[onclick]{touch-action:manipulation}
     </div>
     <div class="ad-dots" id="ad-dots" style="display:none"></div>
   </div>
+
+  <!-- SPONSOR CARD (v1.7.9): A Journey of The Mind. Static card, shown always; the Firestore ads carousel above is untouched. -->
+  <section class="kc-sp-card" id="kc-sponsor-ajotm" aria-label="Sponsored">
+    <span class="kc-sp-tag" data-i18n="sponsor_label">SPONSORED</span>
+    <div class="kc-sp-row">
+      <span class="kc-sp-logo"><img src="https://i.ibb.co/60CdcdKX/file-00000000f5f481fa9b94a790ca4c6b88.png" alt="A Journey of The Mind logo" width="64" height="64" loading="lazy" decoding="async" referrerpolicy="no-referrer" onerror="this.style.display='none'"/></span>
+      <span class="kc-sp-name">A Journey of The Mind</span>
+    </div>
+    <div class="kc-sp-links">
+      <a class="kc-sp-btn kc-sp-ig" href="https://www.instagram.com/a_journey_of_the_mind_official" target="_blank" rel="noopener noreferrer sponsored">Instagram</a>
+      <a class="kc-sp-btn kc-sp-yt" href="https://www.youtube.com/@A_Journey_Of_The_Mind" target="_blank" rel="noopener noreferrer sponsored">YouTube</a>
+    </div>
+  </section>
 
   <div class="searchbar">
     <div class="sbox">
@@ -1821,44 +1854,11 @@ button,a,[onclick]{touch-action:manipulation}
 <div class="page" id="pg-profile">
   <div class="phdr"><h2 data-i18n="profile_title">माझं खातं</h2><p data-i18n="profile_subtitle">Login, Profile आणि Business/Volunteer/Guide Listing</p></div>
 
-  <!-- STATE A: NOT LOGGED IN -->
+  <!-- STATE A: NOT LOGGED IN (the single login/registration UI lives in #login-gate) -->
   <div id="auth-guest-view">
-    <div class="auth-tabs">
-      <button type="button" class="auth-tab on" data-authtab="register" onclick="setAuthTab('register')" data-i18n="profile_tab_register">रजिस्ट्रेशन</button>
-      <button type="button" class="auth-tab" data-authtab="login" onclick="setAuthTab('login')" data-i18n="profile_tab_login">लॉगिन</button>
-    </div>
-
-    <!-- REGISTER FORM -->
-    <div class="auth-panel on" id="auth-register">
-      <form onsubmit="doRegister(event)" novalidate>
-        <div class="fg"><label data-i18n="profile_field_fullname" for="reg-name">पूर्ण नाव</label><input type="text" id="reg-name" maxlength="100" required placeholder="तुमचं नाव" data-i18n-ph="profile_ph_fullname"/></div>
-        <div class="fg"><label for="reg-email">Email</label><input type="email" id="reg-email" required placeholder="you@example.com"/></div>
-        <div class="fg"><label data-i18n="profile_field_password_min" for="reg-pass">Password (किमान ६ अक्षरे)</label><input type="password" id="reg-pass" required minlength="6" placeholder="••••••••"/></div>
-        <div class="fg"><label data-i18n="profile_field_mobile_optional" for="reg-phone">मोबाईल नंबर (ऐच्छिक)</label><input type="tel" id="reg-phone" maxlength="30" placeholder="9876543210"/></div>
-        <button class="btn-primary" type="submit" id="reg-submit-btn" data-i18n="acct_btn_register">रजिस्टर करा ✅</button>
-      </form>
-      <div class="auth-or" data-i18n="profile_or_divider">किंवा</div>
-      <button class="btn-google" onclick="doGoogleAuth()">
-        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.9 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l6-6C34.5 5.1 29.5 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21 21-9.4 21-21c0-1.4-.1-2.7-.4-4.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.8 1.1 8 3l6-6C34.5 5.1 29.5 3 24 3c-7.6 0-14.1 4.3-17.7 11.7z"/><path fill="#4CAF50" d="M24 45c5.4 0 10.3-2 14-5.3l-6.5-5.4C29.4 35.9 26.8 36.8 24 36.8c-5.3 0-9.7-3.5-11.3-8.3l-6.6 5C9.9 40.7 16.4 45 24 45z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.3 5.7l6.5 5.4C40.9 36.6 45 30.8 45 24c0-1.4-.1-2.7-.4-3.5z"/></svg>
-        <span data-i18n="profile_google_signup">Google ने Sign Up करा</span>
-      </button>
-      <div class="note-box" style="margin-top:12px"><p data-i18n="profile_register_hint">रजिस्टर केल्यावर तुम्ही Business/Volunteer/Guide Profile तयार करू शकाल.</p></div>
-    </div>
-
-    <!-- LOGIN FORM -->
-    <div class="auth-panel" id="auth-login">
-      <form onsubmit="doLogin(event)" novalidate>
-        <div class="fg"><label for="log-email">Email</label><input type="email" id="log-email" required placeholder="you@example.com"/></div>
-        <div class="fg"><label for="log-pass">Password</label><input type="password" id="log-pass" required placeholder="••••••••"/></div>
-        <button class="btn-primary" type="submit" id="log-submit-btn" data-i18n="acct_btn_login">लॉगिन करा</button>
-      </form>
-      <button type="button" id="log-forgot-btn" data-i18n="acct_forgot_pw" onclick="doForgotPassword('log-email')" style="display:block;margin:10px auto 0;background:none;border:none;color:var(--sf);text-decoration:underline;cursor:pointer;font-family:var(--fn);font-size:.82rem">पासवर्ड विसरलात?</button>
-      <div class="auth-or" data-i18n="profile_or_divider">किंवा</div>
-      <button class="btn-google" onclick="doGoogleAuth()">
-        <svg width="18" height="18" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.9 29.3 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.1 8 3l6-6C34.5 5.1 29.5 3 24 3 12.4 3 3 12.4 3 24s9.4 21 21 21 21-9.4 21-21c0-1.4-.1-2.7-.4-4.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.9 18.9 13 24 13c3.1 0 5.8 1.1 8 3l6-6C34.5 5.1 29.5 3 24 3c-7.6 0-14.1 4.3-17.7 11.7z"/><path fill="#4CAF50" d="M24 45c5.4 0 10.3-2 14-5.3l-6.5-5.4C29.4 35.9 26.8 36.8 24 36.8c-5.3 0-9.7-3.5-11.3-8.3l-6.6 5C9.9 40.7 16.4 45 24 45z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.3-2.3 4.3-4.3 5.7l6.5 5.4C40.9 36.6 45 30.8 45 24c0-1.4-.1-2.7-.4-3.5z"/></svg>
-        <span data-i18n="profile_google_login">Google ने Login करा</span>
-      </button>
-    </div>
+    <div class="note-box"><p data-i18n="profile_register_hint">रजिस्टर केल्यावर तुम्ही Business/Volunteer/Guide Profile तयार करू शकाल.</p></div>
+    <button type="button" class="btn-primary" style="margin-top:12px" onclick="KCAuth&amp;&amp;KCAuth.open('login')" data-i18n="profile_tab_login">लॉगिन</button>
+    <button type="button" class="btn-outline" style="margin-top:8px" onclick="KCAuth&amp;&amp;KCAuth.open('register')" data-i18n="profile_tab_register">रजिस्ट्रेशन</button>
   </div>
 
   <!-- STATE B: LOGGED IN — PROFILE VIEW -->
@@ -3176,8 +3176,6 @@ function finishSplashAndInit(){
     // because splash happened to end before Firebase's session check did.
     if(_kcAuthResolved && !_kcUser){ document.getElementById('login-gate')?.classList.remove('hide'); }
     if(isStandalonePWA()){
-      document.getElementById('gate-google-note-reg')?.style.setProperty('display','block');
-      document.getElementById('gate-google-note-log')?.style.setProperty('display','block');
     }
     if(!localStorage.getItem('kc_more_hint_seen')){
       setTimeout(() => { document.getElementById('more-hint')?.style.setProperty('display','block'); }, 900);
@@ -3889,13 +3887,48 @@ function renderMapList(data, withDist=false) {
 function myLocation() {
   if (!navigator.geolocation) { toast(pdT().loc_gps_unavailable_generic); return; }
   toast(pdT().loc_searching);
-  navigator.geolocation.getCurrentPosition(pos => {
+  kcGetPosition(pos => {
+    if (window._map) { kcShowMyPos(pos); return; }
+    // Map not opened yet: open it, then wait (bounded) for it to exist. No re-prompt, no endless retry.
+    nav('map');
+    let tries = 0;
+    const wait = setInterval(() => {
+      if (window._map) { clearInterval(wait); kcShowMyPos(pos); }
+      else if (++tries > 25) { clearInterval(wait); toast(pdT().loc_generic_error); }
+    }, 200);
+  }, err => {
+    const m={1:'Location permission द्या — Browser Allow करा',2:pdT().loc_gps_unavailable_generic,3:'Timeout — पुन्हा प्रयत्न'};
+    toast(m[err.code]||'स्थान मिळवता आले नाही');
+  });
+}
+
+// One-shot position with fallback: high accuracy (GPS) first; if that times out or is unavailable
+// (indoors / crowded Kumbh areas) retry once with low accuracy (Wi-Fi/network). Denied = no retry.
+function kcGetPosition(onOk, onErr) {
+  if (!navigator.geolocation) { onErr({ code: 2 }); return; }
+  let done = false;
+  const ok = p => { if (!done) { done = true; onOk(p); } };
+  const fail = e => { if (!done) { done = true; onErr(e); } };
+  navigator.geolocation.getCurrentPosition(ok, e => {
+    if (e && e.code === 1) { fail(e); return; }
+    navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 });
+  }, { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 });
+}
+let _userAcc = null;
+function kcShowMyPos(pos) {
+  if (!pos || !pos.coords || typeof L === 'undefined' || !window._map || !document.getElementById('map-results')) {
+    if (window.KCDiag) KCDiag.log('map.showMyPos.skipped', { coords: !!(pos && pos.coords), leaflet: typeof L !== 'undefined', map: !!window._map }, 'warn');
+    try { toast(pdT().loc_generic_error); } catch (_e) {}
+    return;
+  }
     const {latitude:la,longitude:lo} = pos.coords;
-    if (!window._map) { nav('map'); setTimeout(()=>myLocation(),600); return; }
+  const acc = Math.round(pos.coords.accuracy || 0);
     if (_userMarker) window._map.removeLayer(_userMarker);
     const ic=L.divIcon({html:`<div style="background:#7C3AED;color:#fff;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 0 0 8px rgba(124,58,237,.2);border:2px solid #fff">📍</div>`,iconSize:[36,36],iconAnchor:[18,18],className:''});
-    _userMarker=L.marker([la,lo],{icon:ic,zIndexOffset:1000}).addTo(window._map).bindPopup(`<b>तुम्ही येथे आहात</b><br/><small>${la.toFixed(5)}, ${lo.toFixed(5)}</small>`).openPopup();
-    flyTo(la,lo,15);
+    _userMarker=L.marker([la,lo],{icon:ic,zIndexOffset:1000}).addTo(window._map).bindPopup(`<b>तुम्ही येथे आहात</b><br/><small>${la.toFixed(5)}, ${lo.toFixed(5)}</small>${acc?'<br/><small>± '+acc+' m</small>':''}`).openPopup();
+  if (_userAcc) { try { window._map.removeLayer(_userAcc); } catch(_e){} _userAcc = null; }
+  if (acc > 0) _userAcc = L.circle([la,lo],{radius:Math.min(acc,5000),color:'#7C3AED',weight:1,fillColor:'#7C3AED',fillOpacity:.1,interactive:false}).addTo(window._map);
+  flyTo(la,lo,acc>1000?13:15);
     // Show nearby panel
     const nearby=getNearby(la,lo,'all',8);
     const list=document.getElementById('map-results');
@@ -3903,10 +3936,8 @@ function myLocation() {
       nearby.map(loc=>`<div class="mrl" onclick="flyTo(${loc.la},${loc.lo},17)"><div class="mrl-ic">${loc.ic}</div><div class="mrl-body"><div class="mrl-name">${KCSecurity.escapeHtml(loc.n)}</div><div class="mrl-addr">${KCSecurity.escapeHtml(loc.a)}</div><div class="mrl-dist">${fmtDist(loc.dist)} दूर</div></div><button class="mrl-nav" onclick="event.stopPropagation();gMapsNav(${loc.la},${loc.lo})">दिशा</button></div>`).join('');
     list.style.display='block';
     toast(pdT().loc_found_nearby);
-  }, err => {
-    const m={1:'Location permission द्या — Browser Allow करा',2:pdT().loc_gps_unavailable_generic,3:'Timeout — पुन्हा प्रयत्न'};
-    toast(m[err.code]||'स्थान मिळवता आले नाही');
-  }, {enableHighAccuracy:true,timeout:12000,maximumAge:0});
+  // Outside the Nashik–Trimbakeshwar region: say so, otherwise 'nearby' silently lists far-away places.
+  if (hdist(la,lo,20.0063,73.7933) > 80) setTimeout(() => toast(_lang==='en' ? 'You are outside the Nashik region — distances shown are from your current location.' : _lang==='hi' ? 'आप नासिक क्षेत्र से बाहर हैं — दूरी आपकी वर्तमान लोकेशन से दिखाई गई है।' : 'तुम्ही नाशिक भागाबाहेर आहात — अंतर तुमच्या सध्याच्या लोकेशनपासून दाखवले आहे.'), 2200);
 }
 
 // Close suggestions on outside tap
@@ -4245,7 +4276,7 @@ function nav(page, fromPopState) {
   }
   if (page === 'sos') {
     updateGrievTime();
-    if (navigator.geolocation) {
+    if (navigator.geolocation && (!window.KCNative || typeof KCNative.mayAutoLocate !== 'function' || KCNative.mayAutoLocate())) {
       navigator.geolocation.getCurrentPosition(pos => {
         detectLandmarks(pos.coords.latitude, pos.coords.longitude);
       }, () => {}, {enableHighAccuracy:true,timeout:6000});
@@ -4329,7 +4360,7 @@ function shareMyLoc() {
         '🕐 वेळ: ' + new Date().toLocaleString('mr-IN');
       showLocConfidence(acc < 50 ? 'high' : acc < 150 ? 'medium' : 'low');
       wa(GUIDE_WA, msg);
-      if(window.kcTrack) kcTrack('sos_submit',{page:'sos',source:'location_share',location_name:lat+','+lng});
+      if(window.kcTrack) kcTrack('sos_submit',{page:'sos',source:'location_share'}); // never pass GPS coordinates to analytics
     },
     function(err) {
       const msgs = {1:'Location Permission नाकारली. Settings मध्ये Allow करा.', 2:'GPS Signal नाही. बाहेर जाऊन Try करा.', 3:'Location Timeout झाला. पुन्हा Try करा.'};
@@ -4420,7 +4451,8 @@ function enterApp() {
   ws.style.opacity = '0';
   ws.style.pointerEvents = 'none'; // stop intercepting clicks the instant dismissal starts, don't wait for the fade
   setTimeout(() => { ws.classList.remove('ws-show'); ws.style.opacity = '1'; ws.style.pointerEvents = ''; }, 520);
-  setTimeout(askGPS, 800);
+  // Native app: location is requested only when a location feature is used (kc-native.js explains first).
+  if (!(typeof kcIsNativeApp === 'function' && kcIsNativeApp())) setTimeout(askGPS, 800);
 }
 
 function startPetals() {
@@ -5321,18 +5353,7 @@ let _kcUserDoc = null;   // kc_users/{uid} data
 let _kcMyListing = null; // their kc_listings doc, if any
 let _kcListingsUnsub = null;
 
-function setAuthTab(tab){
-  document.querySelectorAll('.auth-tabs .auth-tab').forEach(t=>t.classList.toggle('on', t.dataset.authtab===tab));
-  document.querySelectorAll('.auth-panel').forEach(p=>p.classList.toggle('on', p.id==='auth-'+tab));
-}
-
 // ---- ENTRANCE LOGIN GATE (mandatory — blocks app until logged in) ----
-function setGateTab(tab){
-  document.querySelectorAll('#login-gate .auth-tab').forEach(t=>t.classList.toggle('on', t.dataset.authtab==='gate-'+tab));
-  document.getElementById('gate-register-panel').classList.toggle('on', tab==='register');
-  document.getElementById('gate-login-panel').classList.toggle('on', tab==='login');
-}
-
 // DIAG FIX (index-95): login/register used to hide the real Firebase error
 // behind a generic message, so a config problem (unauthorized domain,
 // provider disabled, network, blocked API key) looked like "wrong password".
@@ -5376,219 +5397,21 @@ function kcGateMsg(id, text, ok){
   el.classList.toggle('ok', !!ok);
   if(text && el.scrollIntoView){ try{ el.scrollIntoView({block:'nearest'}); }catch(_e){} }
 }
-function kcCheckAuthInput(T, f){
-  if(f.checkName && !f.name) return T.acct_val_name || 'Please enter your name';
-  if(!KCSecurity.isValidEmail(f.email)) return T.acct_val_email || 'Please enter a valid email';
-  if(f.checkPassLen){ if(f.pass.length < 6) return T.acct_val_pass || 'Password must be at least 6 characters'; }
-  else if(!f.pass) return T.acct_val_pass_enter || 'Please enter your password';
-  return '';
-}
 function kcAuthCall(promise){ return kcWithTimeout(promise, 25000, 'auth'); }
-function kcRegisterErrText(err, T, inUseKey){
-  const c = err && err.code;
-  if(c==='auth/email-already-in-use') return '❌ ' + (T[inUseKey] || T.acct_email_in_use_gate);
-  if(c==='auth/weak-password') return '❌ ' + T.acct_weak_password;
-  if(err && /timeout$/.test(err.message||'') && !c) return '❌ ' + (T.acct_net_timeout || 'Could not reach the server');
-  return kcAuthErrMsg(err, T.acct_register_fail_generic);
-}
-function kcLoginErrText(err, T){
-  const c = err && err.code;
-  if(c==='auth/wrong-password'||c==='auth/user-not-found'||c==='auth/invalid-credential'||c==='auth/invalid-email') return T.acct_wrong_credentials;
-  if(err && /timeout$/.test(err.message||'') && !c) return '❌ ' + (T.acct_net_timeout || 'Could not reach the server');
-  return kcAuthErrMsg(err, T.acct_wrong_credentials);
-}
-async function kcCreateAccount(name, email, pass, phone){
-  const cred = await kcAuthCall(auth.createUserWithEmailAndPassword(email, pass));
-  kcHideLoginGate(); // account exists -> never leave the user stuck on the gate
-  try{ await kcWithTimeout(cred.user.updateProfile({displayName: name}), 8000, 'updateProfile'); }
-  catch(pErr){ console.error('updateProfile failed (account was still created):', pErr); }
-  // Fire-and-forget with a timeout: Firestore queues the write and syncs it when reachable.
-  kcWithTimeout(db.collection(COL_USERS).doc(cred.user.uid).set({
-    name, email, phone: phone||'', createdAt: firebase.firestore.FieldValue.serverTimestamp()
-  }), 15000, 'kc_users write').catch(dbErr => console.error('kc_users write failed (account was still created):', dbErr));
-  return cred;
-}
-async function gateRegister(e){
-  e.preventDefault();
-  const T = pdT();
-  const name = document.getElementById('gate-reg-name').value.trim();
-  const email = document.getElementById('gate-reg-email').value.trim();
-  const pass = document.getElementById('gate-reg-pass').value;
-  const phone = document.getElementById('gate-reg-phone').value.trim();
-  const btn = document.getElementById('gate-reg-btn');
-  kcGateMsg('gate-reg-msg', '');
-  const bad = kcCheckAuthInput(T, {name, email, pass, checkName:true, checkPassLen:true});
-  if(bad){ kcGateMsg('gate-reg-msg', '❌ ' + bad); toast('❌ ' + bad); return; }
-  btn.disabled = true; btn.textContent = T.acct_btn_preparing;
-  try{
-    await kcCreateAccount(name, email, pass, phone);
-    kcGateMsg('gate-reg-msg', '');
-    toast(pdT().acct_register_success_gate);
-  }catch(err){
-    console.error(err);
-    const text = kcRegisterErrText(err, T, 'acct_email_in_use_gate');
-    kcGateMsg('gate-reg-msg', text); toast(text);
-  }finally{
-    btn.disabled=false; btn.textContent=pdT().acct_btn_register;
-  }
-}
-async function gateLogin(e){
-  e.preventDefault();
-  const T = pdT();
-  const email = document.getElementById('gate-log-email').value.trim();
-  const pass = document.getElementById('gate-log-pass').value;
-  const btn = document.getElementById('gate-log-btn');
-  kcGateMsg('gate-log-msg', '');
-  const bad = kcCheckAuthInput(T, {email, pass, checkName:false, checkPassLen:false});
-  if(bad){ kcGateMsg('gate-log-msg', '❌ ' + bad); toast('❌ ' + bad); return; }
-  btn.disabled = true; btn.textContent = T.acct_btn_logging_in;
-  try{
-    await kcAuthCall(auth.signInWithEmailAndPassword(email, pass));
-    kcGateMsg('gate-log-msg', '');
-    kcHideLoginGate();
-    toast(pdT().acct_login_success_gate);
-  }catch(err){
-    console.error(err);
-    const text = kcLoginErrText(err, T);
-    kcGateMsg('gate-log-msg', text); toast(text);
-  }finally{
-    btn.disabled=false; btn.textContent=pdT().acct_btn_login;
-  }
-}
-
-async function doRegister(e){
-  e.preventDefault();
-  const T = pdT();
-  const name = document.getElementById('reg-name').value.trim();
-  const email = document.getElementById('reg-email').value.trim();
-  const pass = document.getElementById('reg-pass').value;
-  const phone = document.getElementById('reg-phone').value.trim();
-  const btn = document.getElementById('reg-submit-btn');
-  const bad = kcCheckAuthInput(T, {name, email, pass, checkName:true, checkPassLen:true});
-  if(bad){ toast('❌ ' + bad); return; }
-  btn.disabled = true; btn.textContent = T.acct_btn_preparing;
-  try{
-    await kcCreateAccount(name, email, pass, phone);
-    toast(pdT().acct_register_success);
-  }catch(err){
-    console.error(err);
-    toast(kcRegisterErrText(err, T, 'acct_email_in_use'));
-  }finally{
-    btn.disabled=false; btn.textContent=pdT().acct_btn_register;
-  }
-}
-
-async function doLogin(e){
-  e.preventDefault();
-  const T = pdT();
-  const email = document.getElementById('log-email').value.trim();
-  const pass = document.getElementById('log-pass').value;
-  const btn = document.getElementById('log-submit-btn');
-  const bad = kcCheckAuthInput(T, {email, pass, checkName:false, checkPassLen:false});
-  if(bad){ toast('❌ ' + bad); return; }
-  btn.disabled = true; btn.textContent = T.acct_btn_logging_in;
-  try{
-    await kcAuthCall(auth.signInWithEmailAndPassword(email, pass));
-    toast(pdT().acct_login_success);
-  }catch(err){
-    console.error(err);
-    toast(kcLoginErrText(err, T));
-  }finally{
-    btn.disabled=false; btn.textContent=pdT().acct_btn_login;
-  }
-}
-
 /* Password reset (Firebase Auth built-in e-mail). Always shows the same
    "sent" message for unknown e-mails so the form cannot be used to find out
    which e-mails are registered. Client throttle is UX only; Firebase enforces
    its own server-side limits (auth/too-many-requests). */
-const _kcResetGuard = KCSecurity.createSubmitGuard({ cooldownMs: 30000 });
-async function doForgotPassword(emailInputId){
-  const T = pdT();
-  const el = document.getElementById(emailInputId);
-  const email = el ? el.value.trim() : '';
-  if(!KCSecurity.isValidEmail(email)){ toast(T.acct_reset_need_email); return; }
-  const r = await _kcResetGuard.run(async () => {
-    try{ auth.languageCode = ({mr:'mr', hi:'hi', en:'en'})[_lang] || 'mr'; }catch(_e){}
-    await auth.sendPasswordResetEmail(email);
-  });
-  if(!r.ran) return;                       // already in flight / cooling down
-  if(r.error && r.error.code !== 'auth/user-not-found'){
-    KCSecurity.logError('doForgotPassword', r.error);
-    toast(kcAuthErrMsg(r.error, T.acct_reset_fail));
-    return;                                // never report success on a real failure
-  }
-  toast(T.acct_reset_sent);
-}
-
 function isStandalonePWA(){
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true || kcIsNativeApp();
 }
-async function saveGoogleUserDoc(user){
-  const docSnap = await db.collection(COL_USERS).doc(user.uid).get();
-  if(!docSnap.exists){
-    await db.collection(COL_USERS).doc(user.uid).set({
-      name: user.displayName||'', email: user.email||'', phone:'',
-      createdAt: firebase.firestore.FieldValue.serverTimestamp()
-    });
-  }
-}
-function explainGoogleAuthError(err){
-  console.error(err);
-  const T = pdT();
-  if(err.code === 'auth/operation-not-allowed') return T.acct_google_err_not_enabled;
-  if(err.code === 'auth/unauthorized-domain') return T.acct_google_err_unauthorized_domain;
-  if(err.code === 'auth/popup-blocked' || err.code === 'auth/popup-closed-by-user') return T.acct_google_err_popup_blocked;
-  if(err.code === 'auth/cancelled-popup-request') return null; // benign, don't show
-  return T.acct_google_err_generic;
-}
-async function doGoogleAuth(){
-  if(isStandalonePWA()){
-    alert(pdT().acct_google_pwa_blocked);
-    return;
-  }
-  const provider = new firebase.auth.GoogleAuthProvider();
-  // Mobile browsers (not installed/standalone): popups are unreliable → use redirect instead.
-  if(/Android|iPhone|iPad/i.test(navigator.userAgent)){
-    try{
-      localStorage.setItem('kc_google_redirect_pending','1');
-      await auth.signInWithRedirect(provider);
-    }catch(err){
-      const msg = explainGoogleAuthError(err);
-      if(msg) toast(msg);
-    }
-    return; // page will reload after redirect; handleGoogleRedirectResult() picks it up
-  }
-  try{
-    const cred = await auth.signInWithPopup(provider);
-    await saveGoogleUserDoc(cred.user);
-    toast(pdT().acct_google_login_success);
-  }catch(err){
-    const msg = explainGoogleAuthError(err);
-    if(msg) toast(msg);
-  }
-}
-async function handleGoogleRedirectResult(){
-  if(!localStorage.getItem('kc_google_redirect_pending')) return;
-  localStorage.removeItem('kc_google_redirect_pending');
-  try{
-    const result = await auth.getRedirectResult();
-    if(result && result.user){
-      await saveGoogleUserDoc(result.user);
-      toast(pdT().acct_google_login_success);
-    }
-  }catch(err){
-    const msg = explainGoogleAuthError(err);
-    if(msg) toast(msg);
-  }
-}
-handleGoogleRedirectResult();
 
 function doLogout(){
   if(_kcListingsUnsub){ _kcListingsUnsub(); _kcListingsUnsub=null; }
   if(_svcReqUnsub){ _svcReqUnsub(); _svcReqUnsub=null; }
   if(_notifUnsub){ _notifUnsub(); _notifUnsub=null; }
   auth.signOut();
+  if(window.KCAuth) KCAuth.nativeSignOut();
   toast(pdT().acct_logout_success);
   nav('home');
 }
@@ -5733,7 +5556,7 @@ function applyAcctBarI18n(){
     const area = document.getElementById('my-listing-area');
     if(area) area.innerHTML =
       '<div class="note-box"><p>' + KCSecurity.escapeHtml(T.profile_staff_note) + '</p></div>' +
-(kcIsNativeApp() ? '' : (      '<button class="btn-primary" onclick="window.location.href=\'media-center-admin.html\'">🔐 ' + KCSecurity.escapeHtml(T.profile_staff_open_admin_btn) + '</button>'));
+'<button class="btn-primary" onclick="window.location.href=\'media-center-admin.html\'">🔐 ' + KCSecurity.escapeHtml(T.profile_staff_open_admin_btn) + '</button>';
   }else if(st.kind === 'staff-inactive'){
     barTitle.textContent = st.name || st.email;
     barSub.textContent = T.profile_staff_inactive_sub;
@@ -5753,12 +5576,18 @@ function applyAcctBarI18n(){
 }
 
 function _kcI18nReady(){ try { void I18N; return true; } catch(_e) { return false; } }
-auth.onAuthStateChanged(async (user) => {
+function kcAuthVerified(u){
+  // v1.7.8: dedicated Google Play review account is treated as already verified (email+password only).
+  const kcPlayReview = !!(u && u.email && ['apptestingpassya@gmail.com','prasadbhalekarofficial@gmail.com'].indexOf(String(u.email).trim().toLowerCase())!==-1 && (u.providerData||[]).some(p=>p && p.providerId==='password'));
+  return !!(u && (u.emailVerified || u.phoneNumber || kcPlayReview || (u.providerData||[]).some(p=>p && p.providerId==='google.com')));
+}
+async function kcHandleAuthUser(user){
   // Stage 2: this callback can fire (cached session) before the later <script> that defines I18N has run,
   // which threw "I18N is not defined" from applyAcctBarI18n(). Wait for the document to finish parsing.
   if(!_kcI18nReady() && document.readyState === 'loading'){
     await new Promise(r => document.addEventListener('DOMContentLoaded', r, { once: true }));
   }
+  if(window.KCAuth && KCAuth.isBusy()) return;                // registration in progress: kc-auth.js re-runs this handler when done
   const _tok = _kcRoleGuard.begin();                         // Stage 2: newest auth event wins
   const _uidNow = user ? user.uid : null;
   if(_uidNow !== _kcLastAuthUid){ kcTeardownAccountListeners(); _kcLastAuthUid = _uidNow; }  // logout / account switch
@@ -5770,7 +5599,10 @@ auth.onAuthStateChanged(async (user) => {
   if(!bar) return; // page not yet rendered
 
   if(user){
-    kcHideLoginGate(); // signed in: do not wait on Firestore to let the person into the app
+    // v1.7.1: a normal account must be verified (Google account, or the emailed link opened). Staff accounts are exempt;
+    // we only know after the role check, so an unverified user keeps the gate until then (no flash of the app).
+    const _kcOtpOk = kcAuthVerified(user);
+    if(_kcOtpOk) kcHideLoginGate(); // verified: do not wait on Firestore to let the person into the app
     const roleCheck = await getValidatedStaffRole(user.uid);
     if(!_kcRoleGuard.isCurrent(_tok)) return;                // a newer auth event superseded this one
 
@@ -5817,11 +5649,23 @@ auth.onAuthStateChanged(async (user) => {
       }
     }
 
+    if(!_kcOtpOk){
+      // Traveler whose email is not verified yet → verify-email step, app stays locked.
+      if(guestView) guestView.style.display='none';
+      if(window.KCAuth) KCAuth.showVerifyEmail(user); else window._kcPendingVerifyUser = user;
+      return;
+    }
     document.getElementById('login-gate')?.classList.add('hide');
     let docSnap;
     try{ docSnap = await kcWithTimeout(db.collection(COL_USERS).doc(user.uid).get(), 8000, 'kc_users read'); }catch(e){ docSnap=null; }
     if(!_kcRoleGuard.isCurrent(_tok)) return;                // account switched while loading the profile
     _kcUserDoc = docSnap && docSnap.exists ? docSnap.data() : {name:user.displayName||'', email:user.email||''};
+    if(window.KCAuth ? KCAuth.needsProfile(user, _kcUserDoc) : false){
+      // account without a name/email: collect them (checked) before entering the app
+      document.getElementById('login-gate')?.classList.remove('hide');
+      KCAuth.showProfile(user);
+      return;
+    }
     _kcAcctState = {kind:'traveler', name:_kcUserDoc.name, email:_kcUserDoc.email || user.email};
     applyAcctBarI18n();
     if(guestView) guestView.style.display='none';
@@ -5841,10 +5685,11 @@ auth.onAuthStateChanged(async (user) => {
     document.getElementById('my-listing-area') && (document.getElementById('my-listing-area').innerHTML = '');
     // splash already finished loading → safe to reveal the gate now
     if(document.getElementById('splash')?.classList.contains('hide')){
-      document.getElementById('login-gate')?.classList.remove('hide');
+      if(window.KCAuth) KCAuth.showLogin(); else document.getElementById('login-gate')?.classList.remove('hide');
     }
   }
-});
+}
+auth.onAuthStateChanged(kcHandleAuthUser);
 
 // ---- My Listing (Business/Volunteer/Guide) ----
 // P2-3: shared i18n accessor for Provider Dashboard strings (reuses the
@@ -6200,6 +6045,8 @@ const SERVICE_TYPES = [
   {id:'drinking_water', ic:'🚰', key:'svc_drinking_water'},
   {id:'cleaning', ic:'🧹', key:'svc_cleaning'},
   {id:'electrical', ic:'💡', key:'svc_electrical'},
+  {id:'plumber', ic:'🚰', key:'svc_plumber'},
+  {id:'carpenter', ic:'🪚', key:'svc_carpenter'},
   {id:'water_tanker', ic:'🚛', key:'svc_water_tanker'},
   {id:'equipment_rental', ic:'🎪', key:'svc_equipment_rental'},
   {id:'event_support', ic:'🎉', key:'svc_event_support'}
@@ -6213,7 +6060,7 @@ const CATEGORY_GROUPS = [
   {id:'accommodation', key:'grp_accommodation', items:['hotel','roomstay','dharamshala','ashram','camp_tent']},
   {id:'food', key:'grp_food', items:['restaurant','food_provider','catering','tiffin_meal']},
   {id:'kumbh_services', key:'grp_kumbh_services', items:['guide','volunteer','guide_kumbh','guide_local','guide_multilingual','tour_operator','puja_services','photographer','videographer']},
-  {id:'essential_services', key:'grp_essential_services', items:['shopping','grocery_essentials','laundry','mobile_recharge','repair','courier_delivery','printing_photo']},
+  {id:'essential_services', key:'grp_essential_services', items:['shopping','grocery_essentials','laundry','mobile_recharge','repair','plumber','carpenter','courier_delivery','printing_photo']},
   {id:'public_event_support', key:'grp_public_event_support', items:['hall','parking','drinking_water','cleaning','electrical','water_tanker','equipment_rental','event_support']},
   {id:'general', key:'grp_general', items:['religious','other']}
 ];
@@ -6254,7 +6101,7 @@ const MC_SVC_I18N = {
     svc_food_provider:'खाद्यपदार्थ सेवा',svc_catering:'केटरिंग सेवा',svc_tiffin_meal:'टिफिन / जेवण सेवा',
     svc_guide_kumbh:'कुंभ गाईड',svc_guide_local:'स्थानिक गाईड',svc_guide_multilingual:'बहुभाषिक गाईड',svc_tour_operator:'टूर ऑपरेटर',svc_puja_services:'पूजा / धार्मिक विधी सेवा',svc_photographer:'फोटोग्राफर',svc_videographer:'व्हिडिओग्राफर',
     svc_grocery_essentials:'किराणा / जीवनावश्यक वस्तू',svc_laundry:'लॉन्ड्री',svc_mobile_recharge:'मोबाईल / रिचार्ज',svc_repair:'दुरुस्ती सेवा',svc_courier_delivery:'कुरिअर / डिलिव्हरी',svc_printing_photo:'प्रिंटिंग / फोटो सेवा',
-    svc_parking:'पार्किंग',svc_drinking_water:'पिण्याचे पाणी',svc_cleaning:'स्वच्छता सेवा',svc_electrical:'इलेक्ट्रिकल सेवा',svc_water_tanker:'पाण्याचा टँकर',svc_equipment_rental:'साहित्य भाड्याने',svc_event_support:'कार्यक्रम सहाय्य',
+    svc_parking:'पार्किंग',svc_drinking_water:'पिण्याचे पाणी',svc_cleaning:'स्वच्छता सेवा',svc_plumber:'प्लंबर',svc_carpenter:'सुतार काम',svc_electrical:'इलेक्ट्रिकल सेवा',svc_water_tanker:'पाण्याचा टँकर',svc_equipment_rental:'साहित्य भाड्याने',svc_event_support:'कार्यक्रम सहाय्य',
     grp_medical_health:'वैद्यकीय व आरोग्य',grp_transport:'वाहतूक',grp_accommodation:'निवास व्यवस्था',grp_food:'भोजन',grp_kumbh_services:'कुंभ सेवा',grp_essential_services:'आवश्यक सेवा',grp_public_event_support:'सार्वजनिक / कार्यक्रम सहाय्य',grp_general:'इतर सेवा'},
   hi: {svc_hotel:'Hotel Booking',svc_restaurant:'Restaurant',svc_roomstay:'Room / Homestay',svc_hall:'Lawn / कार्यालय',svc_travel:'Travel Service',svc_guide:'Guide Service',svc_volunteer:'Volunteer सहायता',svc_religious:'धार्मिक सामग्री',svc_shopping:'Shopping सहायता',svc_other:'अन्य',
     svc_hospital:'अस्पताल',svc_clinic:'क्लिनिक',svc_doctor:'डॉक्टर',svc_pharmacy:'दवा दुकान (मेडिकल)',svc_ambulance:'एम्बुलेंस',svc_diagnostic_lab:'डायग्नोस्टिक लैब',
@@ -6263,7 +6110,7 @@ const MC_SVC_I18N = {
     svc_food_provider:'भोजन सेवा',svc_catering:'केटरिंग सेवा',svc_tiffin_meal:'टिफिन / भोजन सेवा',
     svc_guide_kumbh:'कुंभ गाइड',svc_guide_local:'स्थानीय गाइड',svc_guide_multilingual:'बहुभाषी गाइड',svc_tour_operator:'टूर ऑपरेटर',svc_puja_services:'पूजा / धार्मिक विधि सेवा',svc_photographer:'फोटोग्राफर',svc_videographer:'वीडियोग्राफर',
     svc_grocery_essentials:'किराना / जरूरी सामान',svc_laundry:'लॉन्ड्री',svc_mobile_recharge:'मोबाइल / रिचार्ज',svc_repair:'मरम्मत सेवा',svc_courier_delivery:'कूरियर / डिलीवरी',svc_printing_photo:'प्रिंटिंग / फोटो सेवा',
-    svc_parking:'पार्किंग',svc_drinking_water:'पीने का पानी',svc_cleaning:'सफाई सेवा',svc_electrical:'इलेक्ट्रिकल सेवा',svc_water_tanker:'पानी का टैंकर',svc_equipment_rental:'उपकरण किराए पर',svc_event_support:'इवेंट सहायता',
+    svc_parking:'पार्किंग',svc_drinking_water:'पीने का पानी',svc_cleaning:'सफाई सेवा',svc_plumber:'प्लंबर',svc_carpenter:'बढ़ई',svc_electrical:'इलेक्ट्रिकल सेवा',svc_water_tanker:'पानी का टैंकर',svc_equipment_rental:'उपकरण किराए पर',svc_event_support:'इवेंट सहायता',
     grp_medical_health:'चिकित्सा एवं स्वास्थ्य',grp_transport:'परिवहन',grp_accommodation:'आवास',grp_food:'भोजन',grp_kumbh_services:'कुंभ सेवाएं',grp_essential_services:'आवश्यक सेवाएं',grp_public_event_support:'सार्वजनिक / इवेंट सहायता',grp_general:'अन्य सेवाएं'},
   en: {svc_hotel:'Hotel Booking',svc_restaurant:'Restaurant',svc_roomstay:'Room / Homestay',svc_hall:'Lawn / Function Hall',svc_travel:'Travel Service',svc_guide:'Guide Service',svc_volunteer:'Volunteer Help',svc_religious:'Religious Items',svc_shopping:'Shopping Assistance',svc_other:'Other',
     svc_hospital:'Hospital',svc_clinic:'Clinic',svc_doctor:'Doctor',svc_pharmacy:'Pharmacy',svc_ambulance:'Ambulance',svc_diagnostic_lab:'Diagnostic / Lab',
@@ -6272,7 +6119,7 @@ const MC_SVC_I18N = {
     svc_food_provider:'Food Provider',svc_catering:'Catering',svc_tiffin_meal:'Tiffin / Meal Service',
     svc_guide_kumbh:'Kumbh Guide',svc_guide_local:'Local Guide',svc_guide_multilingual:'Multilingual Guide',svc_tour_operator:'Tour Operator',svc_puja_services:'Puja / Religious Services',svc_photographer:'Photographer',svc_videographer:'Videographer',
     svc_grocery_essentials:'Grocery / Essentials',svc_laundry:'Laundry',svc_mobile_recharge:'Mobile / Recharge',svc_repair:'Repair Service',svc_courier_delivery:'Courier / Delivery',svc_printing_photo:'Printing / Photo',
-    svc_parking:'Parking',svc_drinking_water:'Drinking Water',svc_cleaning:'Cleaning Service',svc_electrical:'Electrical Service',svc_water_tanker:'Water Tanker',svc_equipment_rental:'Equipment Rental',svc_event_support:'Event Support',
+    svc_parking:'Parking',svc_drinking_water:'Drinking Water',svc_cleaning:'Cleaning Service',svc_plumber:'Plumber',svc_carpenter:'Carpenter',svc_electrical:'Electrical Service',svc_water_tanker:'Water Tanker',svc_equipment_rental:'Equipment Rental',svc_event_support:'Event Support',
     grp_medical_health:'Medical & Health',grp_transport:'Transport',grp_accommodation:'Accommodation',grp_food:'Food',grp_kumbh_services:'Kumbh Services',grp_essential_services:'Essential Services',grp_public_event_support:'Public / Event Support',grp_general:'General / Other'}
 };
 // Batch 3 Part 1: the listing modal's category <select> reuses the exact
@@ -6505,6 +6352,7 @@ async function browseServiceProviders(typeId){
           <div class="prov-name">${KCSecurity.escapeHtml(p.name)}</div>
           <div class="prov-stars">${stars} <span class="prov-rating-n">(${p._liveReviewCount || 0})</span></div>
           <div style="font-size:.7rem;color:var(--t3)">📍 ${KCSecurity.escapeHtml(p.address||'')}</div>
+          <div style="font-size:.72rem;color:var(--t2);white-space:pre-line;margin-top:4px">${KCSecurity.escapeHtml(p.servicesList||'')}</div>
         </div>
       </div>`;
     }).join('') + `<button class="btn-outline" onclick="closeModal('svc-providers-modal', false, true);openServiceRequestModal('${typeId}')">वरीलपैकी नाही — सामान्य Request पाठवा</button>`;
@@ -7410,7 +7258,7 @@ function useMyLocationForListing() {
   const T0 = pdT();
   if (!navigator.geolocation) { toast(T0.loc_gps_unavailable); return; }
   toast(T0.loc_searching);
-  navigator.geolocation.getCurrentPosition(pos => {
+  kcGetPosition(pos => {
     const la = pos.coords.latitude, lo = pos.coords.longitude;
     if (_lstMiniMap) { _lstMiniMap.setView([la, lo], 16); placeListingMarker(la, lo); }
     toast(pdT().loc_found);
@@ -7783,7 +7631,7 @@ const I18N = {
     req_notif_new_title: '📥 नवीन Service Request!', req_notif_new_msg: '"{name}" साठी नवीन Request आली आहे.',
     notif_empty: 'अजून कुठलीही सूचना नाही.', notif_login_first: 'कृपया आधी Login करा',
     // Sponsor / advertising slots (Phase 4 — UI placeholder only)
-    sponsor_label: 'प्रायोजित', spons_off_tag: 'अधिकृत प्रायोजक', spons_ig_aria: 'A Journey of The Mind – Instagram (नवीन टॅबमध्ये उघडेल)', spons_yt_aria: 'A Journey of The Mind – YouTube (नवीन टॅबमध्ये उघडेल)',
+    sponsor_label: 'प्रायोजित',
     // Sponsored Ads Carousel — Advertisement Detail (Phase 1, kc_ads)
     ad_detail_title: 'जाहिरात', ad_call_btn: '📞 कॉल करा', ad_whatsapp_btn: '💬 WhatsApp',
     ad_website_btn: '🌐 वेबसाईट', ad_directions_btn: '🗺️ दिशा',
@@ -8116,7 +7964,7 @@ const I18N = {
     req_notif_new_title: '📥 नई Service Request!', req_notif_new_msg: '"{name}" के लिए नई Request आई है.',
     notif_empty: 'अभी तक कोई सूचना नहीं.', notif_login_first: 'कृपया पहले Login करें',
     // Sponsor / advertising slots (Phase 4 — UI placeholder only)
-    sponsor_label: 'प्रायोजित', spons_off_tag: 'अधिकृत प्रायोजक', spons_ig_aria: 'A Journey of The Mind – Instagram (नए टैब में खुलेगा)', spons_yt_aria: 'A Journey of The Mind – YouTube (नए टैब में खुलेगा)',
+    sponsor_label: 'प्रायोजित',
     // Sponsored Ads Carousel — Advertisement Detail (Phase 1, kc_ads)
     ad_detail_title: 'विज्ञापन', ad_call_btn: '📞 कॉल करें', ad_whatsapp_btn: '💬 WhatsApp',
     ad_website_btn: '🌐 वेबसाइट', ad_directions_btn: '🗺️ दिशा',
@@ -8449,7 +8297,7 @@ const I18N = {
     req_notif_new_title: '📥 New Service Request!', req_notif_new_msg: 'A new request has arrived for "{name}".',
     notif_empty: 'No notifications yet.', notif_login_first: 'Please log in first',
     // Sponsor / advertising slots (Phase 4 — UI placeholder only)
-    sponsor_label: 'SPONSORED', spons_off_tag: 'OFFICIAL SPONSOR', spons_ig_aria: 'A Journey of The Mind – Instagram (opens in a new tab)', spons_yt_aria: 'A Journey of The Mind – YouTube (opens in a new tab)',
+    sponsor_label: 'SPONSORED',
     // Sponsored Ads Carousel — Advertisement Detail (Phase 1, kc_ads)
     ad_detail_title: 'Advertisement', ad_call_btn: '📞 Call', ad_whatsapp_btn: '💬 WhatsApp',
     ad_website_btn: '🌐 Website', ad_directions_btn: '🗺️ Directions',
@@ -8856,10 +8704,6 @@ body { top: 0 !important; }
 @media (min-width: 900px) {
   #more-hint { left: 190px !important; right: auto !important; bottom: 24px !important; }
   #more-hint > div { display: none; }
-}
-@media (min-width: 900px) {
-  #login-gate { display: flex; align-items: center; justify-content: center; }
-  #login-gate > * { max-width: 420px; width: 100%; }
 }
 @media (min-width: 900px) {
   #more-menu {
@@ -10772,6 +10616,15 @@ window.addEventListener('online',u);window.addEventListener('offline',u);u();})(
 document.addEventListener('scroll',function(){if(!on){on=true;r.classList.add('kc-scrolling');}clearTimeout(t);t=setTimeout(function(){on=false;r.classList.remove('kc-scrolling');},160);},{capture:true,passive:true});})();
 </script>
 <script src="kc-report.js"></script>
+<script src="kc-auth.js"></script>
+<script>window.KC_NATIVE_CONFIG = Object.assign({ pushConfigured: true }, window.KC_NATIVE_CONFIG);</script>
 <script src="kc-native.js"></script>
+<script src="kc-ai-plus.js"></script>
+<script src="kc-update.js"></script>
+<script src="kc-articles.js"></script>
+<script src="kc-provider.js"></script>
+<script src="kc-volunteers.js"></script>
+<script src="kc-reports-admin.js"></script>
+<script src="kc-gallery.js"></script>
 </body>
 </html>
