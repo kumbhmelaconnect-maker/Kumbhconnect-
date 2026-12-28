@@ -12,8 +12,10 @@
 
   function card(id, a) {
     const c = el('article', 'kc-art');
+    const m = /^cover:(https:\/\/res\.cloudinary\.com\/fzntl3lv\/image\/upload\/[A-Za-z0-9/_.-]+)\n/.exec(a.body);
+    if (m) { const i = el('img', 'kc-gal-img'); i.src = m[1]; i.alt = a.title; i.loading = 'lazy'; c.append(i); a = Object.assign({}, a, { body: a.body.slice(m[0].length) }); }
     c.append(el('h3', '', a.title), el('small', '', `${a.author} · ${CATS[a.category] || ''}${a.status === 'approved' ? '' : ' · ' + a.status}`), el('p', '', a.body));
-    c.append(btn('शेअर करा', () => window.open('https://wa.me/?text=' + encodeURIComponent(a.title + '\n\n' + a.body.slice(0, 300) + '…\n— KumbhConnect'), '_blank')));
+    if (a.status === 'approved') c.append(btn('शेअर करा', () => kcShare(a.title, `लेखक: ${a.author}\n${a.body.slice(0, 300)}…`, c.querySelector('img') && c.querySelector('img').src)));
     if (window.KCReport) c.append(KCReport.button('article', id, a.title));
     if (admin && a.status === 'pending') ['approved', 'rejected'].forEach(s => c.append(btn(s === 'approved' ? 'मंजूर' : 'नाकारा', () => db.collection('kc_articles').doc(id).update({ status: s }).then(load).catch(fail))));
     if (me() && me().uid === a.uid) c.append(btn('हटवा', () => db.collection('kc_articles').doc(id).delete().then(load).catch(fail)));
@@ -41,7 +43,8 @@
     if (!u) return alert('लेख लिहिण्यासाठी Login करा.');
     const key = 'kc_draft_' + u.uid, f = el('div', 'kc-art');
     const title = el('input'), cat = el('select'), body = el('textarea'), ok = el('input'), label = el('label');
-    title.placeholder = 'शीर्षक'; title.maxLength = 150; body.placeholder = 'तुमचा लेख (किमान ५० अक्षरे)'; body.maxLength = 5000; body.rows = 10; ok.type = 'checkbox';
+    const cover = el('input'), coverLabel = el('label', '', 'Cover फोटो (ऐच्छिक)'); cover.type = 'file'; cover.accept = 'image/jpeg,image/png,image/webp'; coverLabel.append(cover);
+    title.placeholder = 'शीर्षक'; title.maxLength = 150; body.placeholder = 'तुमचा लेख (किमान ५० अक्षरे)'; body.maxLength = 4700; body.rows = 10; ok.type = 'checkbox';
     Object.entries(CATS).forEach(([v, n]) => cat.add(new Option(n, v)));
     label.append(ok, ' हे लेखन माझे स्वतःचे आहे आणि प्रसिद्ध करण्यास माझी संमती आहे.');
     try { const d = JSON.parse(localStorage.getItem(key)); if (d) { title.value = d.title; body.value = d.body; cat.value = d.category; } } catch (_) {}
@@ -50,12 +53,13 @@
       if (title.value.trim().length < 3 || body.value.trim().length < 50 || !ok.checked) return alert('शीर्षक, किमान ५० अक्षरांचा लेख आणि संमती आवश्यक आहे.');
       send.disabled = true;
       try {
-        await db.collection('kc_articles').add({ uid: u.uid, author: (u.displayName || 'नागरिक').slice(0, 100), title: title.value.trim(), body: body.value.trim(), category: cat.value, copyright: true, status: 'pending', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        const head = cover.files[0] ? 'cover:' + await uploadToCloudinary(cover.files[0]) + '\n' : '';
+        await db.collection('kc_articles').add({ uid: u.uid, author: (u.displayName || 'नागरिक').slice(0, 100), title: title.value.trim(), body: (head + body.value.trim()).slice(0, 5000), category: cat.value, copyright: true, status: 'pending', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
         try { localStorage.removeItem(key); } catch (_) {}
         alert('धन्यवाद! Admin मंजुरीनंतर लेख दिसेल.'); load();
       } catch (_) { send.disabled = false; alert('पाठवता आले नाही. Email verify आहे का ते तपासा.'); }
     });
-    f.append(title, cat, body, label, send); list.textContent = ''; list.appendChild(f);
+    f.append(title, cat, coverLabel, body, label, send); list.textContent = ''; list.appendChild(f);
   }
 
   function open() {

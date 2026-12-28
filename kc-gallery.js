@@ -13,13 +13,60 @@
     img.src = a.img; img.alt = a.title; img.loading = 'lazy';
     img.onclick = () => img.classList.toggle('kc-gal-full');
     c.append(img, el('h3', '', a.title), el('small', '', `${a.artist} · ${CATS[a.category] || ''}${a.status === 'approved' ? '' : ' · ' + a.status}`), el('p', '', a.description));
-    c.append(btn('शेअर करा', () => window.open('https://wa.me/?text=' + encodeURIComponent(`${a.title} — ${a.artist}\n${a.img}`), '_blank')));
+    if (a.status === 'approved') social(id, c);
+    if (a.status === 'approved') c.append(btn('शेअर करा', () => kcShare(a.title, `कलाकार: ${a.artist}\n${a.description || ''}`, a.img)));
     if (window.KCReport) c.append(KCReport.button('artwork', id, a.title));
     if (admin && a.status === 'pending') [['approved', 'मंजूर'], ['rejected', 'नाकारा']].forEach(([s, n]) => c.append(btn(n, () => col().doc(id).update({ status: s }).then(load).catch(() => alert('बदल झाला नाही.')))));
     if (u && (u.uid === a.uid || admin)) c.append(btn('गॅलरीतून हटवा', () => {
       if (confirm('गॅलरीतून हटवायचे? Drive मधील मूळ फाईल तशीच राहील.')) col().doc(id).delete().then(load).catch(() => alert('हटवता आले नाही.'));
     }));
     return c;
+  }
+
+  function social(id, c) {
+    const ref = col().doc(id), like = btn('♡ आवडले', toggle), open = btn('💬 प्रतिक्रिया', show), area = el('div');
+    const me = () => auth.currentUser;
+    async function count() {
+      try {
+        const s = await ref.collection('likes').limit(100).get();
+        const mine = me() && s.docs.some(d => d.id === me().uid);
+        like.textContent = (mine ? '♥ ' : '♡ ') + s.size + (s.size === 100 ? '+' : '');
+      } catch (_) {}
+    }
+    async function toggle() {
+      if (!me()) return alert('Login करा.');
+      like.disabled = true;
+      try {
+        const mine = ref.collection('likes').doc(me().uid);
+        if ((await mine.get()).exists) await mine.delete();
+        else await mine.set({ createdAt: firebase.firestore.FieldValue.serverTimestamp() });
+        await count();
+      } catch (_) { alert('जमले नाही.'); }
+      like.disabled = false;
+    }
+    async function show() {
+      if (!me()) return alert('प्रतिक्रिया पाहण्यासाठी Login करा.');
+      area.textContent = 'लोड होत आहे…';
+      try {
+        const s = await ref.collection('comments').orderBy('createdAt', 'desc').limit(20).get();
+        const text = el('textarea'); text.maxLength = 300; text.placeholder = 'तुमची प्रतिक्रिया';
+        const send = btn('पाठवा', async () => {
+          const v = text.value.trim(); if (!v) return;
+          send.disabled = true;
+          try { await ref.collection('comments').add({ uid: me().uid, name: (me().displayName || 'नागरिक').slice(0, 80), text: v, createdAt: firebase.firestore.FieldValue.serverTimestamp() }); show(); }
+          catch (_) { send.disabled = false; alert('पाठवता आले नाही. Email verify आहे का ते तपासा.'); }
+        });
+        area.textContent = ''; area.append(text, send);
+        s.forEach(d => {
+          const m = d.data(), row = el('div', 'kc-art');
+          row.append(el('b', '', m.name), el('p', '', m.text));
+          if (window.KCReport) row.append(KCReport.button('art_comment', id + '/' + d.id, m.text));
+          if (m.uid === me().uid || admin) row.append(btn('हटवा', () => d.ref.delete().then(show).catch(() => alert('हटवता आले नाही.'))));
+          area.append(row);
+        });
+      } catch (_) { area.textContent = 'प्रतिक्रिया लोड झाल्या नाहीत.'; }
+    }
+    c.append(like, open, area); count();
   }
 
   async function load() {
