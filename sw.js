@@ -8,7 +8,7 @@
 //  - cross-origin URLs are no longer precached (this worker never serves cross-origin requests anyway)
 //  - no fake background-sync stubs: offline SOS queueing is NOT implemented, so nothing here implies it
 // ================================================================
-const CACHE = 'kumbhconnect-v24';   // v19: no OTP login, email-verify + Google + App Check;   // v19: no OTP login, email-verify + Google + App Check;   // v17: kc-auth.js/css, sponsor card removed;   // v16: sponsor card + privacy-policy.html now exists;   // v14: precache kc-roles.js (new shared role module); v13: precache kc-native.js/.css (CSS is cache-first, so the bump also drops any stale copy)
+const CACHE = 'kumbhconnect-v25';   // v19: no OTP login, email-verify + Google + App Check;   // v19: no OTP login, email-verify + Google + App Check;   // v17: kc-auth.js/css, sponsor card removed;   // v16: sponsor card + privacy-policy.html now exists;   // v14: precache kc-roles.js (new shared role module); v13: precache kc-native.js/.css (CSS is cache-first, so the bump also drops any stale copy)
 // Derive the hosted base path from this service worker's registration scope.
 // Works for GitHub Pages project sites and root/custom-domain hosting.
 const BASE = new URL('.', self.registration.scope).pathname.replace(/\/?$/, '/');
