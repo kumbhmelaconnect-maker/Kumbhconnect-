@@ -28,15 +28,15 @@ concurrency:
 
 jobs:
   build:
-    name: Build Android App v1.8.9 (48, SDK 36, minSdk 24)
+    name: Build Android App v1.9.0 (49, SDK 36, minSdk 24)
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     env:
       APP_ID: in.kumbhconnect.nashik
       APP_NAME: KumbhConnect
-      APP_VERSION: "1.8.9"
-      APP_VERSION_CODE: "48"
+      APP_VERSION: "1.9.0"
+      APP_VERSION_CODE: "49"
 
       ANDROID_COMPILE_SDK: "36"
       ANDROID_TARGET_SDK: "36"
