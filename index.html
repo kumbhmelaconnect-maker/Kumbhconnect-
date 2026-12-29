@@ -5098,6 +5098,16 @@ function triggerSOS() {
         msg += '*GPS:* उपलब्ध नाही\n\n';
       }
       msg += '*वेळ:* ' + new Date().toLocaleString('mr-IN') + '\n' + '_KumbhConnect Platform_';
+      try {
+        if (typeof db !== 'undefined' && typeof auth !== 'undefined') {
+          db.collection('kc_sos_log').add({
+            uid: auth.currentUser ? auth.currentUser.uid : null,
+            category: cat.label, hasGps: hasPos,
+            lat: hasPos ? lat : null, lng: hasPos ? lng : null,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          }).catch(function () {});
+        }
+      } catch (_e) {}
       // Nothing is opened automatically and nothing is called automatically:
       // the user chooses each recipient (and Call 112) from the sheet.
       kcSosPrepare({ kind: 'sos', msg: msg, noGps: !hasPos, contacts: ['guide', 'police'] });
@@ -10622,6 +10632,7 @@ document.addEventListener('scroll',function(){if(!on){on=true;r.classList.add('k
 <script src="kc-native.js"></script>
 <script src="kc-ai-plus.js"></script>
 <script src="kc-update.js"></script>
+<script src="kc-admin-lock.js"></script>
 <script src="kc-announce.js"></script>
 <script src="kc-books.js"></script>
 <script src="kc-share.js"></script>
@@ -10629,6 +10640,8 @@ document.addEventListener('scroll',function(){if(!on){on=true;r.classList.add('k
 <script src="kc-provider.js"></script>
 <script src="kc-volunteers.js"></script>
 <script src="kc-reports-admin.js"></script>
+<script src="kc-sos-admin.js"></script>
+<script src="kc-dept.js"></script>
 <script src="kc-gallery.js"></script>
 </body>
 </html>

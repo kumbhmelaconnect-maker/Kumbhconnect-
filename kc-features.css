@@ -21,3 +21,4 @@
 /* Header fit on narrow phones */
 .topnav .nav-name{white-space:nowrap}
 @media (max-width:520px){.topnav .nav-sub,.topnav #top-clock{display:none}.topnav .nav-right{gap:4px}.topnav .lbtn{min-width:34px;padding-left:6px;padding-right:6px}.topnav .ibtn{width:34px;height:34px;min-width:34px}.topnav .nav-logo{width:34px;height:34px}}
+.kc-up-box small{display:block;margin-top:6px;opacity:.75}
