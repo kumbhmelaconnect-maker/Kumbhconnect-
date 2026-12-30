@@ -15,7 +15,7 @@
     const m = /^cover:(https:\/\/res\.cloudinary\.com\/fzntl3lv\/image\/upload\/[A-Za-z0-9/_.-]+)\n/.exec(a.body);
     if (m) { const i = el('img', 'kc-gal-img'); i.src = m[1]; i.alt = a.title; i.loading = 'lazy'; c.append(i); a = Object.assign({}, a, { body: a.body.slice(m[0].length) }); }
     c.append(el('h3', '', a.title), el('small', '', `${a.author} · ${CATS[a.category] || ''}${a.status === 'approved' ? '' : ' · ' + a.status}`), el('p', '', a.body));
-    if (a.status === 'approved') c.append(btn('शेअर करा', () => kcShare(a.title, `लेखक: ${a.author}\n${a.body.slice(0, 300)}…`, c.querySelector('img') && c.querySelector('img').src)));
+    if (a.status === 'approved') c.append(btn('शेअर करा', () => kcShare(a.title, `लेखक: ${a.author}\n${a.body.slice(0, 300)}…`, id, true)));
     if (window.KCReport) c.append(KCReport.button('article', id, a.title));
     if (admin && a.status === 'pending') ['approved', 'rejected'].forEach(s => c.append(btn(s === 'approved' ? 'मंजूर' : 'नाकारा', () => db.collection('kc_articles').doc(id).update({ status: s }).then(load).catch(fail))));
     if (me() && me().uid === a.uid) c.append(btn('हटवा', () => db.collection('kc_articles').doc(id).delete().then(load).catch(fail)));
@@ -34,7 +34,7 @@
       const all = new Map();
       (await Promise.all(queries)).forEach(s => s.forEach(d => all.set(d.id, d.data())));
       list.textContent = all.size ? '' : 'अजून लेख नाहीत.';
-      [...all].sort((x, y) => (y[1].createdAt?.seconds || 0) - (x[1].createdAt?.seconds || 0)).forEach(([id, a]) => list.appendChild(card(id, a)));
+      [...all].sort((x, y) => ((y[1].createdAt && y[1].createdAt.seconds) || 0) - ((x[1].createdAt && x[1].createdAt.seconds) || 0)).forEach(([id, a]) => list.appendChild(card(id, a)));
     } catch (_) { list.textContent = 'लेख लोड झाले नाहीत.'; }
   }
 

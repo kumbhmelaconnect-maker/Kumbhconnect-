@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="mr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>कलासंगम - KumbhConnect Art Gallery</title>
+
+<!-- Fixed social-preview thumbnail: same image for every shared artwork (see art-share.js for the rule). -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="KumbhConnect">
+<meta property="og:title" content="KumbhConnect Art Gallery - कलासंगम">
+<meta property="og:description" content="नाशिक कुंभमेळ्यातील कलाकारांच्या कलाकृती पाहा आणि आपली कला शेअर करा.">
+<meta property="og:image" content="https://i.ibb.co/493518M/20261230-025109.jpg">
+<meta property="og:image:secure_url" content="https://i.ibb.co/493518M/20261230-025109.jpg">
+<meta property="og:image:alt" content="KumbhConnect Art Gallery">
+<!-- Second og:image = this app's own logo, asset already in this repo. Some crawlers fall back
+     to it if the first image cannot be fetched (multiple og:image tags are valid Open Graph). -->
+<meta property="og:image" content="icon-512.png">
+<meta property="og:image:alt" content="KumbhConnect">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://i.ibb.co/493518M/20261230-025109.jpg">
+
+<link rel="icon" href="icon-512.png">
+<link rel="stylesheet" href="kc-features.css">
+<script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-firestore-compat.js"></script>
+<script src="firebase-config.js"></script>
+</head>
+<body>
+<main style="max-width:560px;margin:0 auto;padding:16px;font-family:sans-serif">
+  <h1 style="margin-top:0">कलासंगम</h1>
+  <div id="art-body">लोड होत आहे…</div>
+  <p><a href="https://play.google.com/store/apps/details?id=in.kumbhconnect.nashik">KumbhConnect ॲप मध्ये अनुभव घ्या</a></p>
+</main>
+<script>
+(function () {
+  var body = document.getElementById('art-body');
+  function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+  function show(html) { body.innerHTML = html; }
+  try {
+    var p = new URLSearchParams(location.search), id = p.get('id'), type = p.get('type') === 'article' ? 'kc_articles' : 'kc_artworks';
+    if (!id) { show('<p>दुवा अपूर्ण आहे.</p>'); return; }
+    db.collection(type).doc(id).get().then(function (d) {
+      if (!d.exists || d.data().status !== 'approved') { show('<p>ही कलाकृती सध्या उपलब्ध नाही.</p>'); return; }
+      var a = d.data(), img = a.img;
+      if (type === 'kc_articles') { var m = /^cover:(https:\/\/res\.cloudinary\.com\/\S+)\n/.exec(a.body || ''); img = m ? m[1] : null; }
+      document.title = esc(a.title) + ' - KumbhConnect';
+      show((img ? '<img src="' + esc(img) + '" alt="" style="width:100%;border-radius:12px">' : '') +
+        '<h2>' + esc(a.title) + '</h2><p>' + esc(type === 'kc_articles' ? a.author : a.artist) + '</p><p style="white-space:pre-wrap">' +
+        esc(type === 'kc_articles' ? (a.body || '').replace(/^cover:\S+\n/, '') : (a.description || '')) + '</p>');
+    }).catch(function () { show('<p>लोड झाले नाही.</p>'); });
+  } catch (e) { show('<p>लोड झाले नाही.</p>'); }
+})();
+</script>
+</body>
+</html>

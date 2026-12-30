@@ -14,7 +14,7 @@
     img.onclick = () => img.classList.toggle('kc-gal-full');
     c.append(img, el('h3', '', a.title), el('small', '', `${a.artist} · ${CATS[a.category] || ''}${a.status === 'approved' ? '' : ' · ' + a.status}`), el('p', '', a.description));
     if (a.status === 'approved') social(id, c);
-    if (a.status === 'approved') c.append(btn('शेअर करा', () => kcShare(a.title, `कलाकार: ${a.artist}\n${a.description || ''}`, a.img)));
+    if (a.status === 'approved') c.append(btn('शेअर करा', () => kcShare(a.title, `कलाकार: ${a.artist}\n${a.description || ''}`, id, false)));
     if (window.KCReport) c.append(KCReport.button('artwork', id, a.title));
     if (admin && a.status === 'pending') [['approved', 'मंजूर'], ['rejected', 'नाकारा']].forEach(([s, n]) => c.append(btn(n, () => col().doc(id).update({ status: s }).then(load).catch(() => alert('बदल झाला नाही.')))));
     if (u && (u.uid === a.uid || admin)) c.append(btn('गॅलरीतून हटवा', () => {
@@ -80,17 +80,30 @@
       const all = new Map();
       (await Promise.all(q)).forEach(s => s.forEach(d => all.set(d.id, d.data())));
       list.textContent = all.size ? '' : 'अजून कलाकृती नाहीत.';
-      [...all].sort((x, y) => (y[1].createdAt?.seconds || 0) - (x[1].createdAt?.seconds || 0)).forEach(([id, a]) => list.appendChild(card(id, a)));
+      [...all].sort((x, y) => ((y[1].createdAt && y[1].createdAt.seconds) || 0) - ((x[1].createdAt && x[1].createdAt.seconds) || 0)).forEach(([id, a]) => list.appendChild(card(id, a)));
     } catch (_) { list.textContent = 'गॅलरी लोड झाली नाही.'; }
   }
 
   async function driveToken() {
     const C = window.Capacitor, P = C && C.Plugins && C.Plugins.FirebaseAuthentication;
     if (!P || !C.isNativePlatform()) throw new Error('अपलोड फक्त Android app मध्ये करता येते.');
+    // useCredentialManager must be false here: Android's Credential Manager sign-in does
+    // not carry extra (non-Firebase) scopes such as Drive, even when scopes is passed.
+    // Only the classic account chooser shows the Drive consent and returns a token with it.
     const r = await P.signInWithGoogle({ useCredentialManager: false, scopes: ['https://www.googleapis.com/auth/drive.file'] });
     const token = r && r.credential && r.credential.accessToken;
-    if (!token) throw new Error('Drive परवानगी मिळाली नाही.');
+    if (!token) throw new Error('Drive परवानगी मिळाली नाही. पुन्हा प्रयत्न करताना Drive साठी विचारलेल्या checkbox ला संमती द्या.');
     return token;
+  }
+
+  async function toDriveChecked(file, token) {
+    try { return await toDrive(file, token); }
+    catch (e) {
+      if (/\(403\)/.test((e && e.message) || '')) {
+        throw new Error('Drive परवानगी मिळाली नाही (403). Google account निवडताना "कलासंगम ला Drive वर फाईल तयार करण्यास परवानगी द्या" हा मजकूर आणि checkbox दिसला पाहिजे. तो न दिसल्यास Settings > Apps > KumbhConnect > मध्ये जाऊन "Clear app data" करून पुन्हा प्रयत्न करा.');
+      }
+      throw e;
+    }
   }
 
   async function toDrive(file, token) {
@@ -124,7 +137,7 @@
         await u.getIdToken(true);
         if (!u.emailVerified) throw new Error('आधी Email verify करा.');
         note.textContent = 'Drive परवानगी…'; const token = await driveToken();
-        note.textContent = 'Drive वर अपलोड…'; const driveFileId = await toDrive(file, token);
+        note.textContent = 'Drive वर अपलोड…'; const driveFileId = await toDriveChecked(file, token);
         note.textContent = 'गॅलरी प्रत तयार करत आहे…';
         const img = await uploadToCloudinary(new File([await preview(file)], 'preview.jpg', { type: 'image/jpeg' }));
         await col().add({ uid: u.uid, artist: (u.displayName || 'कलाकार').slice(0, 100), title: title.value.trim(), description: desc.value.trim(), category: cat.value, img, driveFileId, copyright: true, status: 'pending', createdAt: firebase.firestore.FieldValue.serverTimestamp() });
