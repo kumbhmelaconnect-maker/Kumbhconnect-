@@ -44,7 +44,13 @@
     const key = 'kc_draft_' + u.uid, f = el('div', 'kc-art');
     const title = el('input'), cat = el('select'), body = el('textarea'), ok = el('input'), label = el('label');
     const cover = el('input'), coverLabel = el('label', '', 'Cover फोटो (ऐच्छिक)'); cover.type = 'file'; cover.accept = 'image/jpeg,image/png,image/webp'; coverLabel.append(cover);
-    title.placeholder = 'शीर्षक'; title.maxLength = 150; body.placeholder = 'तुमचा लेख (किमान ५० अक्षरे)'; body.maxLength = 4700; body.rows = 10; ok.type = 'checkbox';
+    title.placeholder = 'शीर्षक'; title.maxLength = 150; body.placeholder = 'तुमचा लेख (किमान ५० अक्षरे, जास्तीत जास्त ६०० शब्द)'; body.maxLength = 4700; body.rows = 10; ok.type = 'checkbox';
+    const wordCount = el('small', '', '0/600 शब्द');
+    body.addEventListener('input', () => {
+      const words = body.value.trim().split(/\s+/).filter(Boolean);
+      if (words.length > 600) body.value = words.slice(0, 600).join(' ');
+      wordCount.textContent = Math.min(words.length, 600) + '/600 शब्द';
+    });
     Object.entries(CATS).forEach(([v, n]) => cat.add(new Option(n, v)));
     label.append(ok, ' हे लेखन माझे स्वतःचे आहे आणि प्रसिद्ध करण्यास माझी संमती आहे.');
     try { const d = JSON.parse(localStorage.getItem(key)); if (d) { title.value = d.title; body.value = d.body; cat.value = d.category; } } catch (_) {}
@@ -59,7 +65,7 @@
         alert('धन्यवाद! Admin मंजुरीनंतर लेख दिसेल.'); load();
       } catch (_) { send.disabled = false; alert('पाठवता आले नाही. Email verify आहे का ते तपासा.'); }
     });
-    f.append(title, cat, coverLabel, body, label, send); list.textContent = ''; list.appendChild(f);
+    f.append(title, cat, coverLabel, body, wordCount, label, send); list.textContent = ''; list.appendChild(f);
   }
 
   function open() {

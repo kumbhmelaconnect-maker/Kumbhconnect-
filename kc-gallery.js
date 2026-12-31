@@ -12,7 +12,8 @@
     const c = el('article', 'kc-art'), img = el('img', 'kc-gal-img'), u = auth.currentUser;
     img.src = a.img; img.alt = a.title; img.loading = 'lazy';
     img.onclick = () => img.classList.toggle('kc-gal-full');
-    c.append(img, el('h3', '', a.title), el('small', '', `${a.artist} · ${CATS[a.category] || ''}${a.status === 'approved' ? '' : ' · ' + a.status}`), el('p', '', a.description));
+    const nameBtn = btn(a.artist, () => artistProfile(a.uid, a.artist), 'kc-art-link');
+    c.append(img, el('h3', '', a.title), nameBtn, el('small', '', `${CATS[a.category] || ''}${a.status === 'approved' ? '' : ' · ' + a.status}`), el('p', '', a.description));
     if (a.status === 'approved') social(id, c);
     if (a.status === 'approved') c.append(btn('शेअर करा', () => kcShare(a.title, `कलाकार: ${a.artist}\n${a.description || ''}`, id, false)));
     if (window.KCReport) c.append(KCReport.button('artwork', id, a.title));
@@ -126,7 +127,14 @@
     const u = auth.currentUser;
     if (!u) return alert('अपलोडसाठी Login करा.');
     const f = el('div', 'kc-art'), pick = el('input'), title = el('input'), desc = el('textarea'), cat = el('select'), ok = el('input'), label = el('label'), note = el('p');
-    pick.type = 'file'; pick.accept = 'image/jpeg,image/png,image/webp'; title.placeholder = 'कलाकृतीचे नाव'; title.maxLength = 100; desc.placeholder = 'वर्णन'; desc.maxLength = 500; ok.type = 'checkbox';
+    pick.type = 'file'; pick.accept = 'image/jpeg,image/png,image/webp'; title.placeholder = 'कलाकृतीचे नाव'; title.maxLength = 100;
+    desc.placeholder = 'वर्णन (जास्तीत जास्त १२० शब्द)'; desc.maxLength = 500;
+    const wordCount = el('small', '', '0/120 शब्द');
+    desc.oninput = () => {
+      const words = desc.value.trim().split(/\s+/).filter(Boolean);
+      if (words.length > 120) desc.value = words.slice(0, 120).join(' ');
+      wordCount.textContent = Math.min(words.length, 120) + '/120 शब्द';
+    }; ok.type = 'checkbox';
     Object.entries(CATS).forEach(([v, n]) => cat.add(new Option(n, v)));
     label.append(ok, ' ही माझी स्वतःची कलाकृती आहे. मूळ फाईल माझ्या Google Drive मध्ये ठेवण्यास आणि तिची छोटी प्रत सार्वजनिकरित्या प्रसिद्ध करण्यास माझी संमती आहे.');
     const send = btn('Drive जोडा आणि पाठवा', async () => {
@@ -144,10 +152,10 @@
         alert('धन्यवाद! Admin मंजुरीनंतर कलाकृती दिसेल.'); load();
       } catch (e) { send.disabled = false; note.textContent = (e && e.message) || 'अपलोड झाले नाही.'; }
     });
-    f.append(pick, title, desc, cat, label, send, note); list.textContent = ''; list.appendChild(f);
+    f.append(pick, title, desc, wordCount, cat, label, send, note); list.textContent = ''; list.appendChild(f);
   }
 
-  const entry = btn('🎨 कलासंगम आर्ट गॅलरी', () => {
+  function open() {
     if (!panel) {
       panel = el('div', 'kc-art-panel'); list = el('div');
       const bar = el('div');
@@ -155,7 +163,24 @@
       panel.append(bar, el('h2', '', 'कलासंगम'), list); document.body.appendChild(panel);
     }
     panel.hidden = false; load();
-  });
-  entry.className = 'btn-outline';
-  anchor.appendChild(entry);
+  }
+  window.kcOpenGallery = open;
+
+  async function artistProfile(uid, name) {
+    const wrap = el('div', 'kc-art-panel'); const inner = el('div');
+    wrap.append(btn('← मागे', () => wrap.remove()), el('h2', '', name), inner);
+    document.body.appendChild(wrap);
+    inner.textContent = 'लोड होत आहे…';
+    try {
+      const u = (await db.collection('kc_users').doc(uid).get()).data() || {};
+      const head = el('div', 'kc-art');
+      if (u.photoURL) { const img = el('img', 'kc-gal-img'); img.src = u.photoURL; img.alt = name; head.append(img); }
+      if (u.bio) head.append(el('p', '', u.bio));
+      inner.textContent = '';
+      inner.append(head);
+      const snap = await col().where('uid', '==', uid).where('status', '==', 'approved').limit(30).get();
+      if (!snap.size) inner.append(el('p', '', 'अजून कलाकृती नाहीत.'));
+      snap.forEach(d => inner.append(card(d.id, d.data())));
+    } catch (_) { inner.textContent = 'प्रोफाईल लोड झाली नाही.'; }
+  }
 })();
