@@ -1489,6 +1489,7 @@ button,a,[onclick]{touch-action:manipulation}
       <button type="button" class="qcard" onclick="mapFilter('parking',null)"><span class="qi">🅿️</span><span class="ql" data-i18n="q_park">पार्किंग</span></button>
       <button type="button" class="qcard" onclick="nav('sos')"><span class="qi">🏥</span><span class="ql" data-i18n="q_hosp">रुग्णालय</span></button>
       <button type="button" class="qcard" onclick="nav('hire')"><span class="qi">🧭</span><span class="ql" data-i18n="q_guide">गाईड भाड्याने</span></button>
+      <button type="button" class="qcard" onclick="window.kcOpenGallery &amp;&amp; window.kcOpenGallery()"><span class="qi">🎨</span><span class="ql">कलासंगम</span></button>
     </div>
   </div>
 
@@ -1619,6 +1620,7 @@ button,a,[onclick]{touch-action:manipulation}
       <div><div class="clink-label">Terms & Conditions</div><div class="clink-val" data-i18n="terms_val">अटी व शर्ती वाचा</div></div>
     </a>
   </div>
+<section id="kc-more"></section>
 </div>
 
 <!-- ======= EXPLORE PAGE ======= -->
@@ -5097,6 +5099,16 @@ function triggerSOS() {
         msg += '*GPS:* उपलब्ध नाही\n\n';
       }
       msg += '*वेळ:* ' + new Date().toLocaleString('mr-IN') + '\n' + '_KumbhConnect Platform_';
+      try {
+        if (typeof db !== 'undefined' && typeof auth !== 'undefined') {
+          db.collection('kc_sos_log').add({
+            uid: auth.currentUser ? auth.currentUser.uid : null,
+            category: cat.label, hasGps: hasPos,
+            lat: hasPos ? lat : null, lng: hasPos ? lng : null,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          }).catch(function () {});
+        }
+      } catch (_e) {}
       // Nothing is opened automatically and nothing is called automatically:
       // the user chooses each recipient (and Call 112) from the sheet.
       kcSosPrepare({ kind: 'sos', msg: msg, noGps: !hasPos, contacts: ['guide', 'police'] });
@@ -10621,10 +10633,18 @@ document.addEventListener('scroll',function(){if(!on){on=true;r.classList.add('k
 <script src="kc-native.js"></script>
 <script src="kc-ai-plus.js"></script>
 <script src="kc-update.js"></script>
+<script src="kc-admin-lock.js"></script>
+<script src="kc-announce.js"></script>
+<script src="kc-books.js"></script>
+<script src="kc-share.js"></script>
 <script src="kc-articles.js"></script>
 <script src="kc-provider.js"></script>
 <script src="kc-volunteers.js"></script>
 <script src="kc-reports-admin.js"></script>
+<script src="kc-sos-admin.js"></script>
+<script src="kc-dept.js"></script>
+<script src="kc-profile.js"></script>
 <script src="kc-gallery.js"></script>
+<link rel="stylesheet" href="kc-web.css">
 </body>
 </html>

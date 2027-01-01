@@ -1,0 +1,9 @@
+/* Website only (tablet / laptop / PC). The Android app (html.kc-native) is not affected. */
+@media (min-width:600px) and (max-width:899px){
+  html:not(.kc-native) :is(#app,.topnav,.main,.zonebar){max-width:100%;width:100%}
+  html:not(.kc-native) .botnav{max-width:100%;width:100%;left:0;right:0;transform:none}
+  html:not(.kc-native) #ibar{max-width:calc(100% - 28px)}
+}
+@media (min-width:1200px){
+  html:not(.kc-native) :is(.main,.zonebar){max-width:1280px}
+}

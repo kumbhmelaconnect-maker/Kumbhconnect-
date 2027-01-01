@@ -1,6 +1,6 @@
 /* Volunteer status for the applicant, and review list for admins. Uses the existing kc_volunteers Rules. */
 (function () {
-  const anchor = document.querySelector('[data-i18n="nearby_places_title"]');
+  const anchor = document.getElementById('kc-more');
   if (!anchor || typeof db === 'undefined') return;
   const STATUS = { pending: 'तपासणी बाकी', documents: 'कागदपत्रे हवीत', approved: 'मंजूर', training: 'प्रशिक्षण बाकी', duty: 'ड्युटी दिली', completed: 'पूर्ण', rejected: 'नाकारले' };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -22,9 +22,17 @@
     const pick = el('select');
     Object.entries(STATUS).forEach(([v, n]) => pick.add(new Option(n, v)));
     pick.value = r.status;
-    pick.onchange = () => db.collection('kc_volunteers').doc(r.uid).update({ status: pick.value })
-      .then(load).catch(() => { pick.value = r.status; alert('बदल झाला नाही.'); });
-    c.append(pick);
+    const save = btn('स्थिती जतन करा', async () => {
+      save.disabled = true;
+      try {
+        if (!r._id) throw { code: 'no-id' };
+        await db.collection('kc_volunteers').doc(r._id).update({ status: pick.value });
+        const after = await db.collection('kc_volunteers').doc(r._id).get({ source: 'server' });
+        if (after.data().status !== pick.value) throw { code: 'not-saved' };
+        alert('स्थिती जतन झाली.'); load();
+      } catch (e) { save.disabled = false; alert('बदल झाला नाही [' + ((e && e.code) || 'unknown') + ']'); }
+    });
+    c.append(pick, save);
     return c;
   }
 
@@ -36,7 +44,7 @@
       let admin = false;
       try { const r = (await db.collection('mc_roles').doc(u.uid).get()).data(); admin = !!r && r.role === 'admin' && r.active === true; } catch (_) {}
       if (admin) {
-        (await db.collection('kc_volunteers').limit(200).get()).forEach(d => rows.push(d.data()));
+        (await db.collection('kc_volunteers').limit(200).get()).forEach(d => rows.push(Object.assign(d.data(), { _id: d.id })));
       } else {
         const d = await db.collection('kc_volunteers').doc(u.uid).get();
         if (d.exists) rows.push(d.data());
@@ -61,5 +69,5 @@
   }
   const entry = btn('🙋 माझा स्वयंसेवक अर्ज', open);
   entry.className = 'btn-outline';
-  anchor.parentNode.insertBefore(entry, anchor);
+  anchor.appendChild(entry);
 })();

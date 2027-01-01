@@ -1,6 +1,6 @@
 {
   "name": "kumbhconnect-android",
-  "version": "1.8.6",
+  "version": "1.9.2",
   "private": true,
   "description": "Capacitor Android build scaffold for KumbhConnect",
   "scripts": {
@@ -13,6 +13,7 @@
     "test:static": "node tests/auth-guard.test.mjs && node tests/google-signin.test.mjs && node tests/play-readiness.mjs && node tests/manifest-audit.test.mjs && node tests/native-startup-permissions.test.mjs"
   },
   "dependencies": {
+    "@aparajita/capacitor-biometric-auth": "^9.0.0",
     "@capacitor-firebase/app-check": "^7.0.0",
     "@capacitor-firebase/authentication": "^7.0.0",
     "@capacitor/android": "^7.4.3",

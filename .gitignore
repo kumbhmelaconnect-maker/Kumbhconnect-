@@ -27,3 +27,7 @@ node_modules/
 *.tmp
 *.log
 .DS_Store
+
+# Capacitor generated Android project and bundled web copy
+/www/
+/android/

@@ -37,25 +37,61 @@ const _kcFirebaseApp = (firebase.apps && firebase.apps.length)
   ? firebase.app()
   : firebase.initializeApp(FIREBASE_CONFIG);
 
-/* ===== Optional App Check (opt-in; safe no-op by default) =====
-   To enable: (1) create a reCAPTCHA v3 / Enterprise key and register the app in
-   Firebase console > App Check, (2) add
-   <script src="https://www.gstatic.com/firebasejs/10.13.1/firebase-app-check-compat.js"></script>
-   after firebase-app-check... i.e. after firebase-app-compat.js and BEFORE this file, and
-   <script>window.KC_APPCHECK_SITE_KEY = 'YOUR_PUBLIC_SITE_KEY';</script> before this file,
-   (3) watch App Check metrics for several days, THEN turn on enforcement
-   for Firestore. Enforcing before clients send tokens locks real users out. */
+/* ===== App Check — invisible "human / genuine app" verification (v1.7.1) =====
+   Android app : Play Integrity via the @capacitor-firebase/app-check plugin (token handed to the JS SDK
+                 through a CustomProvider, because Firestore/Auth requests are made by the JS SDK).
+   Website/PWA : reCAPTCHA v3 -> paste your PUBLIC site key below (Firebase console > App Check > Apps > Web).
+   Safe by default: if nothing is configured, or anything fails, the app keeps working. Tokens only start to
+   matter when you switch ENFORCEMENT on in the Firebase console (do that last - see AUTH-SETUP.md).
+   Debug / sideloaded builds: set window.KC_APPCHECK_DEBUG_TOKEN (a token registered in the console) before
+   this file, for TESTING only. */
+if (typeof window !== 'undefined' && window.KC_APPCHECK_SITE_KEY === undefined) {
+  window.KC_APPCHECK_SITE_KEY = '';   // <-- PASTE reCAPTCHA v3 SITE KEY HERE (public value, safe to commit)
+}
 (function activateAppCheck(){
   try {
-    const siteKey = (typeof window !== 'undefined') ? window.KC_APPCHECK_SITE_KEY : undefined;
-    if (!siteKey || typeof firebase.appCheck !== 'function') return;
-    firebase.appCheck().activate(siteKey, true); // true = auto-refresh tokens
+    if (typeof firebase.appCheck !== 'function') return;          // app-check SDK script not loaded on this page
+    const C = window.Capacitor;
+    const native = !!(C && typeof C.isNativePlatform === 'function' && C.isNativePlatform());
+    if (native) {
+      if (typeof C.isPluginAvailable === 'function' && !C.isPluginAvailable('FirebaseAppCheck')) return;
+      const P = C.registerPlugin('FirebaseAppCheck');
+      const ready = Promise.resolve(P.initialize(
+        window.KC_APPCHECK_DEBUG_TOKEN
+          ? { debugToken: window.KC_APPCHECK_DEBUG_TOKEN, isTokenAutoRefreshEnabled: true }
+          : { isTokenAutoRefreshEnabled: true }
+      )).catch(function(e){ console.warn('[KC] App Check init failed', e && e.message); });
+      const provider = new firebase.appCheck.CustomProvider({
+        getToken: async function () {
+          await ready;
+          const r = await P.getToken({ forceRefresh: false });
+          const exp = r.expireTime ? Date.parse(r.expireTime) : NaN;
+          return { token: r.token, expireTimeMillis: isNaN(exp) ? Date.now() + 55 * 60 * 1000 : exp };
+        }
+      });
+      firebase.appCheck().activate(provider, true);
+      return;
+    }
+    const siteKey = window.KC_APPCHECK_SITE_KEY;
+    if (!siteKey) return;
+    if (window.KC_APPCHECK_DEBUG_TOKEN) self.FIREBASE_APPCHECK_DEBUG_TOKEN = window.KC_APPCHECK_DEBUG_TOKEN;
+    firebase.appCheck().activate(siteKey, true);                    // true = auto-refresh tokens
   } catch (e) {
     console.warn('[KC] App Check could not be activated');
   }
 })();
 
 const db = firebase.firestore();
+/* ANDROID WEBVIEW FIX: Firestore's default WebChannel streaming often hangs inside the
+   Capacitor Android WebView. Auth then succeeds (plain HTTPS) but every Firestore read/write
+   never returns, so the app waited forever after sign-up/login. Long-polling works reliably.
+   Must run before the first Firestore call. */
+try {
+  const _kcNative = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+  db.settings(_kcNative
+    ? { experimentalForceLongPolling: true, merge: true }
+    : { experimentalAutoDetectLongPolling: true, merge: true });
+} catch (e) { console.warn('[KC] Firestore settings not applied'); }
 const auth = firebase.auth();
 /* LOCAL is already Firebase's own default (persists sign-in across app
    restarts on the same device/browser via IndexedDB), but it's set
