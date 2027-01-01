@@ -379,6 +379,7 @@
     e.preventDefault(); setMsg('');
     // cheap bot traps: hidden honeypot must stay empty, a human needs more than 2 s to fill the form
     if (($('kca-hp') && $('kca-hp').value) || (openedAt && Date.now() - openedAt < 2000)) { showErr(tx('e_generic')); return; }
+    if (root.KCCaptcha && !root.KCCaptcha.ok('kca-f-register')) return showErr('रोबोट तपासणीचे उत्तर चुकले. नवीन प्रश्न सोडवा.');
     var name = $('kca-r-name').value.trim().replace(/\s+/g, ' ');
     var email = $('kca-r-email').value.trim();
     var pass = $('kca-r-pass').value;
@@ -405,14 +406,16 @@
     if (user) await rerunHandler();
   }
 
+  var loginFails = 0;
   async function onEmailLoginSubmit(e) {
     e.preventDefault(); setMsg('');
     var email = $('kca-e-email').value.trim(), pass = $('kca-e-pass').value;
     if (checkEmail(email).code === 'syntax') return showErr(tx('e_email'));
     if (!pass) return showErr(tx('e_pass'));
+    if (root.KCCaptcha && !root.KCCaptcha.ok('kca-f-email-login')) return showErr('रोबोट तपासणीचे उत्तर चुकले. नवीन प्रश्न सोडवा.');
     setBusy('kca-e-btn', true);
-    try { await withTimeout(auth.signInWithEmailAndPassword(email, pass), 25000, 'signin'); say(tx('ok_login')); }
-    catch (err) { showErr(err); }
+    try { await withTimeout(auth.signInWithEmailAndPassword(email, pass), 25000, 'signin'); say(tx('ok_login')); loginFails = 0; }
+    catch (err) { showErr(err); if (++loginFails >= 3 && root.KCCaptcha) root.KCCaptcha.show('kca-f-email-login'); }
     finally { setBusy('kca-e-btn', false); }
   }
 
@@ -486,10 +489,6 @@
       if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) { showErr(tx('e_pwa_google')); return; }
       var provider = new firebase.auth.GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
-      if (/Android|iPhone|iPad/i.test(navigator.userAgent)) {
-        localStorage.setItem('kc_google_redirect_pending', '1');
-        await auth.signInWithRedirect(provider); return;
-      }
       var pr = await auth.signInWithPopup(provider);
       try { await saveGoogleUserDoc(pr.user); } catch (e) { console.warn('google doc', e && e.code); }
       say(tx('ok_login'));

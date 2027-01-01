@@ -13,15 +13,21 @@
     img.src = a.img; img.alt = a.title; img.loading = 'lazy';
     img.onclick = () => img.classList.toggle('kc-gal-full');
     const nameBtn = btn(a.artist, () => artistProfile(a.uid, a.artist), 'kc-art-link');
+    nameBtn.prepend(KCProfiles.avatar(a.uid, a.artist));
     c.append(img, el('h3', '', a.title), nameBtn, el('small', '', `${CATS[a.category] || ''}${a.status === 'approved' ? '' : ' · ' + a.status}`), el('p', '', a.description));
     if (a.status === 'approved') social(id, c);
     if (a.status === 'approved') c.append(btn('शेअर करा', () => kcShare(a.title, `कलाकार: ${a.artist}\n${a.description || ''}`, id, false)));
     if (window.KCReport) c.append(KCReport.button('artwork', id, a.title));
-    if (admin && a.status === 'pending') [['approved', 'मंजूर'], ['rejected', 'नाकारा']].forEach(([s, n]) => c.append(btn(n, () => col().doc(id).update({ status: s }).then(load).catch(() => alert('बदल झाला नाही.')))));
+    if (admin && a.status === 'pending') [['approved', 'मंजूर'], ['rejected', 'नाकारा']].forEach(([s, n]) => c.append(btn(n, () => col().doc(id).update({ status: s }).then(() => s === 'approved' && announce(id, a)).then(load).catch(() => alert('बदल झाला नाही.')))));
     if (u && (u.uid === a.uid || admin)) c.append(btn('गॅलरीतून हटवा', () => {
       if (confirm('गॅलरीतून हटवायचे? Drive मधील मूळ फाईल तशीच राहील.')) col().doc(id).delete().then(load).catch(() => alert('हटवता आले नाही.'));
     }));
     return c;
+  }
+
+  function announce(id, a) {
+    return db.collection('kc_broadcasts').doc('art_' + id).set({ title: '🎨 कलासंगम मध्ये नवीन कलाकृती', message: (a.artist + ' — ' + a.title).slice(0, 300), artId: id, createdAt: firebase.firestore.FieldValue.serverTimestamp() })
+      .catch(() => alert('कलाकृती मंजूर झाली, पण सूचना गेली नाही. Firestore Rules publish करा.'));
   }
 
   function social(id, c) {
@@ -60,7 +66,7 @@
         area.textContent = ''; area.append(text, send);
         s.forEach(d => {
           const m = d.data(), row = el('div', 'kc-art');
-          row.append(el('b', '', m.name), el('p', '', m.text));
+          row.append(KCProfiles.avatar(m.uid, m.name), el('b', '', m.name), el('p', '', m.text));
           if (window.KCReport) row.append(KCReport.button('art_comment', id + '/' + d.id, m.text));
           if (m.uid === me().uid || admin) row.append(btn('हटवा', () => d.ref.delete().then(show).catch(() => alert('हटवता आले नाही.'))));
           area.append(row);
@@ -172,7 +178,7 @@
     document.body.appendChild(wrap);
     inner.textContent = 'लोड होत आहे…';
     try {
-      const u = (await db.collection('kc_users').doc(uid).get()).data() || {};
+      const u = await KCProfiles.get(uid);
       const head = el('div', 'kc-art');
       if (u.photoURL) { const img = el('img', 'kc-gal-img'); img.src = u.photoURL; img.alt = name; head.append(img); }
       if (u.bio) head.append(el('p', '', u.bio));

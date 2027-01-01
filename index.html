@@ -1599,9 +1599,9 @@ button,a,[onclick]{touch-action:manipulation}
       <span class="clink-icon">📧</span>
       <div><div class="clink-label">Email — 24×7</div><div class="clink-val">Kumbhmelaconnect@gmail.com</div></div>
     </a>
-    <a class="clink" href="https://www.instagram.com/kumbha_connect_official?igsh=MWlzaTVhazQ2dmU1eA==" target="_blank" rel="noopener noreferrer">
+    <a class="clink" href="https://www.instagram.com/kumbhconnect_official" target="_blank" rel="noopener noreferrer">
       <span class="clink-icon">📸</span>
-      <div><div class="clink-label">Instagram</div><div class="clink-val">@Kumbha_connect_official</div></div>
+      <div><div class="clink-label">Instagram</div><div class="clink-val">@kumbhconnect_official</div></div>
     </a>
     <a class="clink" href="mailto:kumbhmelaconnect@gmail.com?subject=Guide%20Inquiry">
       <span class="clink-icon">🧭</span>
@@ -5422,6 +5422,8 @@ function doLogout(){
   if(_kcListingsUnsub){ _kcListingsUnsub(); _kcListingsUnsub=null; }
   if(_svcReqUnsub){ _svcReqUnsub(); _svcReqUnsub=null; }
   if(_notifUnsub){ _notifUnsub(); _notifUnsub=null; }
+  window._kcFounderAuthed = false;
+  const fp = document.getElementById('founder-panel'); if(fp) fp.style.display = 'none';
   auth.signOut();
   if(window.KCAuth) KCAuth.nativeSignOut();
   toast(pdT().acct_logout_success);
@@ -5469,6 +5471,7 @@ async function deleteAccountNow(){
     try{ await deleteAllOwnDocs(COL_SERVICE_REQ, 'uid', uid); }catch(_e){ console.warn('service requests retained', _e && _e.code); }
     try{ await db.collection('kc_volunteers').doc(uid).delete(); }catch(_e){ console.warn('volunteer record retained', _e && _e.code); }
 
+    try{ await db.collection('kc_public_profiles').doc(uid).delete(); await db.collection('kc_push_tokens').doc(uid).delete(); }catch(_e){ console.warn('public profile retained', _e && _e.code); }
     await db.collection(COL_USERS).doc(uid).delete();
     await _kcUser.delete(); // deletes the Firebase Auth account itself
     toast(pdT().acct_delete_success);
@@ -5626,10 +5629,11 @@ async function kcHandleAuthUser(user){
       applyAcctBarI18n();
       if(guestView) guestView.style.display='none';
       if(profView) profView.style.display='block';
-      document.getElementById('prof-avatar').textContent = '🔐';
+      if(!document.getElementById('prof-avatar').dataset.photo) document.getElementById('prof-avatar').textContent = '🔐';
       document.getElementById('my-listing-heading').style.display = 'none';
       document.getElementById('account-danger-zone').style.display = 'none';
       document.getElementById('login-gate')?.classList.add('hide'); // staff also gets past the gate
+      startNotifListener(user.uid);
       return;
     }
 
@@ -5644,7 +5648,7 @@ async function kcHandleAuthUser(user){
       applyAcctBarI18n();
       if(guestView) guestView.style.display='none';
       if(profView) profView.style.display='block';
-      document.getElementById('prof-avatar').textContent = '⛔';
+      if(!document.getElementById('prof-avatar').dataset.photo) document.getElementById('prof-avatar').textContent = '⛔';
       document.getElementById('my-listing-heading').style.display = 'none';
       document.getElementById('account-danger-zone').style.display = 'none';
       document.getElementById('login-gate')?.classList.add('hide');
@@ -5682,7 +5686,7 @@ async function kcHandleAuthUser(user){
     applyAcctBarI18n();
     if(guestView) guestView.style.display='none';
     if(profView) profView.style.display='block';
-    document.getElementById('prof-avatar').textContent = (_kcUserDoc.name||user.email||'?').trim().charAt(0).toUpperCase() || '👤';
+    if(!document.getElementById('prof-avatar').dataset.photo) document.getElementById('prof-avatar').textContent = (_kcUserDoc.name||user.email||'?').trim().charAt(0).toUpperCase() || '👤';
     document.getElementById('my-listing-heading').style.display = '';
     document.getElementById('account-danger-zone').style.display = '';
     startMyListingListener(user.uid);
@@ -10628,8 +10632,9 @@ window.addEventListener('online',u);window.addEventListener('offline',u);u();})(
 document.addEventListener('scroll',function(){if(!on){on=true;r.classList.add('kc-scrolling');}clearTimeout(t);t=setTimeout(function(){on=false;r.classList.remove('kc-scrolling');},160);},{capture:true,passive:true});})();
 </script>
 <script src="kc-report.js"></script>
+<script src="kc-captcha.js"></script>
 <script src="kc-auth.js"></script>
-<script>window.KC_NATIVE_CONFIG = Object.assign({ pushConfigured: true }, window.KC_NATIVE_CONFIG);</script>
+<script>window.KC_NATIVE_CONFIG = Object.assign({ pushConfigured: true, onPushToken: function (t) { if (window.KCNotify) KCNotify.token(t); } }, window.KC_NATIVE_CONFIG);</script>
 <script src="kc-native.js"></script>
 <script src="kc-ai-plus.js"></script>
 <script src="kc-update.js"></script>
@@ -10643,7 +10648,9 @@ document.addEventListener('scroll',function(){if(!on){on=true;r.classList.add('k
 <script src="kc-reports-admin.js"></script>
 <script src="kc-sos-admin.js"></script>
 <script src="kc-dept.js"></script>
+<script src="kc-crop.js"></script>
 <script src="kc-profile.js"></script>
+<script src="kc-notify.js"></script>
 <script src="kc-gallery.js"></script>
 </body>
 </html>

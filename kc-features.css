@@ -24,3 +24,6 @@
 .kc-up-box small{display:block;margin-top:6px;opacity:.75}
 .profile-avatar{background-size:cover;background-position:center;background-repeat:no-repeat}
 .kc-art-link{background:none;border:0;padding:0;color:var(--c-primary,#c2410c);font-weight:700;text-decoration:underline;min-height:0}
+
+.kc-mini{display:inline-flex;width:32px;height:32px;margin-right:8px;border-radius:50%;align-items:center;justify-content:center;vertical-align:middle;background:#c2410c;color:#fff;font-weight:700;overflow:hidden}
+.profile-avatar{overflow:hidden}
